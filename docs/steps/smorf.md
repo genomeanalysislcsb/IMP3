@@ -72,7 +72,7 @@ leader peptides (e.g. *trpL*) sit in riboswitch regions.
 | `Analysis/smORF/<sample>.smorf_stats.tsv` | numbers per step: regions per class, candidates per run, duplicates, filters, start and RBS status, new smORFs per region class, lengths, metaP, read support |
 | `Analysis/smORF/<sample>.smorf.provenance.json` | settings, input files (size, time), database checksums (MD5), tool versions, run time |
 | `Analysis/smORF/<sample>.smorf.<omic>.counts.tsv` | featureCounts tables |
-| `Analysis/smORF/gmsc-mapper.log` | log of the GMSC search |
+| `Analysis/smORF/gmsc/` | GMSC-mapper output (alignment, habitat, taxonomy, quality, domain tables), its log and the query proteins; reused when a rerun has the same smORF proteins |
 | `Analysis/annotation/annotation_CDS_RNA_hmms_smORF.gff.gz` | the IMP3 GFF with the smORFs: IMP3 CDS that are smORFs get `smORF=true`, new smORFs are added as `CDS` (source `smORF_module`, `product=small protein (predicted smORF)`); attributes `smorf_set`, `smorf_region`, `smorf_start`, `smorf_rbs`, `smorf_status`, … (extra GFF3 attributes; other tools ignore them) |
 | `status/smorf.done` | finished |
 

@@ -640,6 +640,12 @@ def gmsc_mapper_cmd(C, db):
     return p if p and os.path.exists(p) else shutil.which("gmsc-mapper")
 
 
+# columns of GMSC-mapper's alignment.out.smorfs.tsv (DIAMOND --outfmt 6 list, MMseqs2 --format-output in the same
+# order), written without a header line
+GMSC_ALN_COLS = ["qseqid", "sseqid", "full_qseq", "full_sseq", "qlen", "slen", "length", "qstart", "qend", "sstart",
+                 "send", "bitscore", "pident", "evalue", "qcovhsp", "scovhsp"]
+
+
 def gmsc(smorfs, C, db, out, threads, stats):
     """GMSC (global microbial smORF catalogue, Duan et al. 2024) with GMSC-mapper on the smORF proteins: best hit,
     'family' with >= gmsc_min_identity identity (GMSC's family definition, 90 %), else 'homolog'; habitat,
@@ -657,22 +663,33 @@ def gmsc(smorfs, C, db, out, threads, stats):
             sys.exit("gmsc: true, but gmsc-mapper (%s) or %s/GMSC10.90AA.faa.gz is missing" % (prog, dbdir))
         log("GMSC: gmsc-mapper or its database (%s) not found, skipped" % dbdir)
         return None
-    tmp = tempfile.mkdtemp(prefix="gmsc_", dir=out)
-    faa = os.path.join(tmp, "smorfs.faa")
-    with open(faa, "w") as fh:
+    # GMSC-mapper output stays in <out>/gmsc (small tables); reused when the smORF proteins are the same
+    res = os.path.join(out, "gmsc")
+    os.makedirs(res, exist_ok=True)
+    faa = os.path.join(res, "query.smorfs.faa")
+    with open(faa + ".new", "w") as fh:
         for x in smorfs:
             fh.write(">%s\n%s\n" % (x["id"], x["prot"]))
-    res = os.path.join(tmp, "out")
+    reuse = (os.path.exists(faa) and md5(faa) == md5(faa + ".new")
+             and os.path.exists(os.path.join(res, "gmsc-mapper.done")))
+    os.replace(faa + ".new", faa)
     cmd = [prog, "--aa-genes", faa, "-o", res, "--dbdir", dbdir, "--tool", str(C.get("gmsc_tool", "diamond")),
            "-t", str(threads), "--id", "0", "--cov", str(C.get("gmsc_min_coverage", 0.9)),
            "-e", str(C.get("gmsc_evalue", 1e-3)), "--quiet"]
     # gmsc-mapper calls diamond / mmseqs: its environment's bin first on PATH
     env = dict(os.environ, PATH=os.path.dirname(os.path.realpath(prog)) + os.pathsep + os.environ.get("PATH", ""))
-    with open(os.path.join(out, "gmsc-mapper.log"), "w") as lf:
-        r = subprocess.run(cmd, stdout=lf, stderr=subprocess.STDOUT, env=env)
-    if r.returncode:
-        shutil.rmtree(tmp, ignore_errors=True)
-        sys.exit("gmsc-mapper failed (exit %d), see %s/gmsc-mapper.log" % (r.returncode, out))
+    if reuse:
+        log("GMSC: same smORF proteins as the last run, results of %s reused" % res)
+    else:
+        if os.path.exists(os.path.join(res, "gmsc-mapper.done")):
+            os.remove(os.path.join(res, "gmsc-mapper.done"))
+        with open(os.path.join(res, "gmsc-mapper.log"), "w") as lf:
+            lf.write(" ".join(cmd) + "\n")
+            lf.flush()
+            r = subprocess.run(cmd, stdout=lf, stderr=subprocess.STDOUT, env=env)
+        if r.returncode:
+            sys.exit("gmsc-mapper failed (exit %d), see %s/gmsc-mapper.log" % (r.returncode, res))
+        open(os.path.join(res, "gmsc-mapper.done"), "w").close()
 
     def table(name):
         f = os.path.join(res, name)
@@ -683,15 +700,17 @@ def gmsc(smorfs, C, db, out, threads, stats):
                 if l.startswith("#") or not l.strip():
                     continue
                 p = l.rstrip("\n").split("\t")
-                if hdr is None and p[0] == "qseqid":
-                    hdr = p
+                if hdr is None and p[0] in ("qseqid", "q_seqid"):     # taxonomy table: q_seqid
+                    hdr = ["qseqid"] + p[1:]
                     continue
                 rows.append(dict(zip(hdr or [], p)) if hdr else p)
         return rows
 
     best = {}
     for r in table("alignment.out.smorfs.tsv"):
-        if not isinstance(r, dict) or "qseqid" not in r:
+        if not isinstance(r, dict):     # no header line: GMSC-mapper's DIAMOND / MMseqs2 column order
+            r = dict(zip(GMSC_ALN_COLS, r))
+        if "qseqid" not in r or "bitscore" not in r:
             continue
         b = best.get(r["qseqid"])
         if b is None or float(r.get("bitscore", 0)) > float(b.get("bitscore", 0)):
@@ -717,7 +736,6 @@ def gmsc(smorfs, C, db, out, threads, stats):
     c = collections.Counter(x["gmsc_class"] for x in smorfs)
     stats["gmsc_family"], stats["gmsc_homolog"] = c["family"], c["homolog"]
     stats["gmsc_high_quality"] = sum("high" in x["gmsc_quality"].lower() for x in smorfs if x["gmsc_class"])
-    shutil.rmtree(tmp, ignore_errors=True)
     log("GMSC: %d smORFs in a GMSC family (>= %.0f %% identity), %d homologs, %d with a high-quality hit"
         % (c["family"], mi, c["homolog"], stats["gmsc_high_quality"]))
     return {"dbdir": dbdir, "faa": md5(os.path.join(dbdir, "GMSC10.90AA.faa.gz")),
