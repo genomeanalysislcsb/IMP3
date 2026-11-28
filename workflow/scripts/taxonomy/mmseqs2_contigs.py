@@ -111,6 +111,19 @@ def db_info(db):
     return info
 
 
+def slurm_mem_gb():
+    """memory of the Slurm job in GB (SLURM_MEM_PER_NODE, or SLURM_MEM_PER_CPU x CPUs), None outside Slurm"""
+    try:
+        if os.environ.get("SLURM_MEM_PER_NODE"):
+            return int(os.environ["SLURM_MEM_PER_NODE"]) / 1024
+        if os.environ.get("SLURM_MEM_PER_CPU"):
+            cpus = int(os.environ.get("SLURM_CPUS_ON_NODE") or os.environ.get("SLURM_CPUS_PER_TASK") or 1)
+            return int(os.environ["SLURM_MEM_PER_CPU"]) * cpus / 1024
+    except ValueError:
+        pass
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--sample-dir", required=True, help="imp/<SAMPLE> of a finished IMP3 run")
@@ -120,7 +133,8 @@ def main():
     ap.add_argument("--mmseqs", default="", help="mmseqs program [PATH]")
     ap.add_argument("--outdir", default="", help="[<sample>/Analysis/taxonomy/mmseqs2]")
     ap.add_argument("--tmp", default="", help="temporary folder root [the output folder]")
-    ap.add_argument("--split-memory-limit", default="", help="MMseqs2 --split-memory-limit, e.g. 200G [MMseqs2 default]")
+    ap.add_argument("--split-memory-limit", default="", help="MMseqs2 --split-memory-limit, e.g. 100G [80 %% of the "
+                    "Slurm job's memory; outside Slurm the MMseqs2 default]")
     ap.add_argument("--extra", default="", help="extra options for 'mmseqs taxonomy' (quoted)")
     a = ap.parse_args()
 
@@ -143,12 +157,18 @@ def main():
     pre = os.path.join(out, "%s.mmseqs2.contig" % ass)
     tmp = tempfile.mkdtemp(prefix="mmseqs2_tmp_", dir=a.tmp or out)
     tax_opts = ["--tax-lineage", "1", "--threads", str(a.threads)]
+    if not a.split_memory_limit:
+        # MMseqs2 sizes the search from the node's memory, not the job's: 80 % of the Slurm job's memory
+        gb = slurm_mem_gb()
+        if gb:
+            a.split_memory_limit = "%dG" % max(1, int(gb * 0.8))
+            log("Slurm job memory %.0f GB: --split-memory-limit %s" % (gb, a.split_memory_limit))
     if a.split_memory_limit:
         tax_opts += ["--split-memory-limit", a.split_memory_limit]
     extra = shlex.split(a.extra)
     with open(os.path.join(out, "%s.mmseqs2.log" % ass), "w") as lf:
         q, res = os.path.join(tmp, "query"), os.path.join(tmp, "taxres")
-        run([mm, "createdb", fa, q, "--threads", a.threads], lf)
+        run([mm, "createdb", fa, q], lf)
         log("createdb done")
         run([mm, "taxonomy", q, a.db, res, os.path.join(tmp, "work")] + tax_opts + extra, lf)
         log("taxonomy done")

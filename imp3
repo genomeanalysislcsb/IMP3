@@ -115,9 +115,9 @@ DEFAULTS = {
     "contigtax_db": "",            # MMseqs2 database with taxonomy ("" = <db_path>/mmseqs2/gtdb/SeqDB)
     "contigtax_mmseqs": "",        # mmseqs program ("" = IMP_mmseqs2 environment under conda_prefix, else PATH)
     "contigtax_threads": 32,       # threads per sample
-    "contigtax_mem_gb": 0,         # memory per sample (0 = 4 GB per thread, at least 64)
+    "contigtax_mem_gb": 0,         # memory per sample (0 = the cluster's default per core)
     "contigtax_time": "24:00:00",  # Slurm time limit per sample
-    "contigtax_split_memory_limit": "",   # MMseqs2 --split-memory-limit, e.g. 100G ("" = MMseqs2 default)
+    "contigtax_split_memory_limit": "",   # MMseqs2 --split-memory-limit, e.g. 100G ("" = 80 % of the job's memory)
     "contigtax_tmp": "",           # root of the MMseqs2 temp folder ("" = the output folder)
     "contigtax_args": "",          # extra options for 'mmseqs taxonomy'
     "contigtax_sbatch": "",        # extra sbatch options
@@ -1196,9 +1196,10 @@ def cmd_contigtax(a):
             pre = "\n".join(s.get("pre_commands") or [])
             wrap = (pre + "\n" if pre else "") + contigtax_cmd(s, k, mm, db, threads)
             cmd = ["sbatch", "--parsable", "--job-name", "contigtax_%s" % k, "-N", "1", "-c", str(threads),
-                   "--mem", "%dG" % int(s.get("contigtax_mem_gb") or max(64, 4 * threads)),
                    "--time", s.get("contigtax_time") or "24:00:00",
                    "--output", os.path.join(logdir, "contigtax_%s_%%j.log" % k)]
+            if s.get("contigtax_mem_gb"):
+                cmd += ["--mem", "%dG" % int(s["contigtax_mem_gb"])]
             if lanes[i % n]:
                 cmd += ["--dependency", "afterany:%s" % lanes[i % n]]
             cmd += shlex.split(s.get("contigtax_sbatch") or "") + ["--wrap", wrap]

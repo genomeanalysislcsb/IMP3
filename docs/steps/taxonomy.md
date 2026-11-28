@@ -61,9 +61,9 @@ Settings in `imp3.yaml`:
 | `contigtax_db` | `<db_path>/mmseqs2/gtdb/SeqDB` | database with taxonomy (`SeqDB`, `SeqDB_taxonomy`, `SeqDB_mapping`) |
 | `contigtax_mmseqs` | IMP_mmseqs2 environment, else PATH | path to `mmseqs` |
 | `contigtax_threads` | 32 | threads per sample |
-| `contigtax_mem_gb` | 4 per thread, ≥ 64 | memory per sample |
+| `contigtax_mem_gb` | cluster default per core | memory per sample (`--mem`) |
 | `contigtax_time` | `24:00:00` | time limit per sample |
-| `contigtax_split_memory_limit` | – | MMseqs2 `--split-memory-limit` (keep it below `contigtax_mem_gb`) |
+| `contigtax_split_memory_limit` | 80 % of the Slurm job's memory | MMseqs2 `--split-memory-limit`; MMseqs2 sizes its search from the node's memory, not the job's, so without it a job can run out of memory |
 | `contigtax_tmp` | output folder | root of the temporary folder (removed at the end) |
 | `contigtax_args` | – | extra options for `mmseqs taxonomy` (e.g. `--lca-mode 3`, `-s 2`) |
 | `contigtax_sbatch` | – | extra sbatch options |
