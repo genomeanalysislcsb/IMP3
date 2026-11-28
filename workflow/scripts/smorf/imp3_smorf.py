@@ -618,9 +618,9 @@ def pfam(smorfs, hmm, C, threads, stats):
         pyhmmer.easel.TextSequence(name=str(i).encode(), sequence=smorfs[i]["prot"]).digitize(alph) for i in test])
     hits = collections.defaultdict(set)
     for th in pyhmmer.hmmsearch(hmms, block, cpus=threads, bit_cutoffs="gathering"):
-        q = th.query
-        acc = getattr(q, "accession", None) or b""
-        nm = getattr(q, "name", None) or b""
+        q = getattr(th, "query", None)          # pyhmmer >= 0.11: the HMM; 0.10: query_name / query_accession
+        acc = getattr(q, "accession", None) or getattr(th, "query_accession", None) or b""
+        nm = getattr(q, "name", None) or getattr(th, "query_name", None) or b""
         acc, nm = (acc.decode() if isinstance(acc, bytes) else acc), (nm.decode() if isinstance(nm, bytes) else nm)
         for h in th:
             if getattr(h, "included", getattr(h, "is_included", True)):
