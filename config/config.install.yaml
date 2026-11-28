@@ -43,6 +43,14 @@ deacon:
   index: "panhuman-1"
 
 ##################################################
+# MMseqs2 databases with taxonomy for the contig taxonomy (imp3 contigtax), saved as mmseqs2/<name>/SeqDB
+# 'database' is a name of 'mmseqs databases' (GTDB: GTDB protein representatives, the release current at download;
+# check the free space: the GTDB database is large). Uncomment to install:
+# mmseqs2:
+#   gtdb:
+#     database: "GTDB"
+
+##################################################
 # Kraken2 databases for tax. analysis
 ##################################################
 # NOTE: A kraken2 databases has to have the following files: taxo.k2d, opts.k2d, hash.k2d

@@ -78,6 +78,12 @@ if "deacon" in config:
     TARGETS.append("filtering/deacon/%s.k31w15.idx" % config["deacon"]["index"])
     TARGETS += expand("filtering/deacon/{genome}.k31w15.idx", genome=config.get("genomes", {}).keys())
 
+# contig taxonomy, MMseqs2 databases with taxonomy (imp3 contigtax)
+if "mmseqs2" in config:
+    include:
+        "rules/mmseqs2.smk"
+    TARGETS += expand("mmseqs2/{name}/SOURCE", name=config["mmseqs2"].keys())
+
 # taxonomy, Kraken2 databases
 if "kraken2" in config:
     include:

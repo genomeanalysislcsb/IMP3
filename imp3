@@ -4,6 +4,7 @@
   imp3 init PROJECT [--executor slurm|local] [--site ulhpc|generic] [--container imp3.sif] ...
   imp3 run [-p PROJECT] [--samples S1,S2] [--submit] [--dry-run] [-- extra snakemake options]
   imp3 status [-p PROJECT]
+  imp3 contigtax [-p PROJECT] [--samples S1,S2] [--threads 32] [--dry-run]   (contig taxonomy, MMseqs2 + GTDB)
   imp3 containerize --envs PREFIX [-o build_dir]     (Apptainer definition from existing conda environments)
   imp3 tools [-p PROJECT | --container imp3.sif] [--list]   (programs of the rules present in the container?)
 
@@ -110,6 +111,16 @@ DEFAULTS = {
     "submit_master": "--time 24:00:00 --cpus-per-task 1 --mem 8G",   # sbatch options for --submit (default QoS)
     "pre_commands": [],            # shell lines before Snakemake, e.g. "module load tools/Apptainer"
     "snakemake_args": "",          # extra Snakemake options for every run
+    # imp3 contigtax (contig taxonomy with MMseqs2 after the run)
+    "contigtax_db": "",            # MMseqs2 database with taxonomy ("" = <db_path>/mmseqs2/gtdb/SeqDB)
+    "contigtax_mmseqs": "",        # mmseqs program ("" = IMP_mmseqs2 environment under conda_prefix, else PATH)
+    "contigtax_threads": 32,       # threads per sample
+    "contigtax_mem_gb": 0,         # memory per sample (0 = 4 GB per thread, at least 64)
+    "contigtax_time": "24:00:00",  # Slurm time limit per sample
+    "contigtax_split_memory_limit": "",   # MMseqs2 --split-memory-limit, e.g. 100G ("" = MMseqs2 default)
+    "contigtax_tmp": "",           # root of the MMseqs2 temp folder ("" = the output folder)
+    "contigtax_args": "",          # extra options for 'mmseqs taxonomy'
+    "contigtax_sbatch": "",        # extra sbatch options
 }
 
 
@@ -1100,6 +1111,117 @@ def cmd_tools(a):
     return 1 if missing else 0
 
 
+# ----------------------------------------------------------------------------------------------------------- contigtax
+CONTIGTAX_DONE = "status/contig_taxonomy.done"
+
+
+def contigtax_mmseqs(s):
+    """mmseqs program: contigtax_mmseqs, else the IMP_mmseqs2 conda environment (conda_prefix, as Snakemake names
+    it), else the PATH"""
+    if s.get("contigtax_mmseqs"):
+        p = os.path.expanduser(str(s["contigtax_mmseqs"]))
+        return p if os.path.exists(p) else None
+    yml = os.path.join(s["imp3_dir"], "workflow", "envs", "IMP_mmseqs2.yaml")
+    if s.get("conda_prefix") and os.path.exists(yml):
+        h = native_hash(s["conda_prefix"], open(yml, "rb").read())
+        for d in (h, h + "_"):
+            p = os.path.join(s["conda_prefix"], d, "bin", "mmseqs")
+            if os.path.exists(p):
+                return p
+    return shutil.which("mmseqs")
+
+
+def contigtax_cmd(s, sample, mm, db, threads):
+    script = os.path.join(s["imp3_dir"], "workflow", "scripts", "taxonomy", "mmseqs2_contigs.py")
+    out = os.path.join(s["project"], "imp", sample)
+    run = [sys.executable, script, "--sample-dir", out, "--sample", sample, "--db", db, "--threads", str(threads),
+           "--mmseqs", mm]
+    if s.get("contigtax_split_memory_limit"):
+        run += ["--split-memory-limit", str(s["contigtax_split_memory_limit"])]
+    if s.get("contigtax_tmp"):
+        run += ["--tmp", str(s["contigtax_tmp"])]
+    if s.get("contigtax_args"):
+        run += ["--extra", str(s["contigtax_args"])]
+    return "%s && touch %s" % (" ".join(shlex.quote(x) for x in run),
+                               shlex.quote(os.path.join(out, CONTIGTAX_DONE)))
+
+
+def cmd_contigtax(a):
+    """contig taxonomy with MMseqs2 for every finished sample (imp/<sample>/status/all.done): one job per sample
+    with workflow/scripts/taxonomy/mmseqs2_contigs.py, outputs in imp/<sample>/Analysis/taxonomy/mmseqs2,
+    status/contig_taxonomy.done when finished"""
+    s = load_settings(a.project)
+    root = os.path.join(s["project"], "imp")
+    done = sorted((os.path.basename(os.path.dirname(os.path.dirname(p)))
+                   for p in glob.glob(os.path.join(root, "*", DONE))), key=natural)
+    if a.samples:
+        want = [x for x in re.split(r"[,\s]+", a.samples) if x]
+        miss = [x for x in want if x not in done]
+        if miss:
+            sys.exit("imp3 contigtax: not finished (no %s): %s" % (DONE, ", ".join(miss)))
+        done = want
+    todo = [x for x in done if a.force or not os.path.exists(os.path.join(root, x, CONTIGTAX_DONE))]
+    if not todo:
+        say("imp3 contigtax: nothing to do (%d finished samples, all with %s; --force to rerun)"
+            % (len(done), CONTIGTAX_DONE))
+        return 0
+    db = a.db or s.get("contigtax_db") or os.path.join(s["db_path"], "mmseqs2", "gtdb", "SeqDB")
+    db = os.path.normpath(os.path.join(s["project"], os.path.expanduser(str(db))))
+    if not all(os.path.exists(db + x) for x in ("", "_taxonomy", "_mapping")):
+        sys.exit("imp3 contigtax: no MMseqs2 database with taxonomy at %s (contigtax_db in imp3.yaml or --db; "
+                 "install: mmseqs databases GTDB <db>/mmseqs2/gtdb/SeqDB <tmp>, or the installer's mmseqs2_gtdb)"
+                 % db)
+    mm = contigtax_mmseqs(s)
+    if not mm:
+        yml = os.path.join(s["imp3_dir"], "workflow", "envs", "IMP_mmseqs2.yaml")
+        prefix = s.get("conda_prefix") or "<conda_prefix>"
+        h = native_hash(s["conda_prefix"], open(yml, "rb").read()) if s.get("conda_prefix") else "<hash>"
+        sys.exit("imp3 contigtax: mmseqs not found. Create the environment once (access node):\n"
+                 "  micromamba create -y -p %s -f %s\nor set contigtax_mmseqs (path to mmseqs) in imp3.yaml"
+                 % (os.path.join(prefix, h + "_"), yml))
+    threads = int(a.threads or s.get("contigtax_threads") or 32)
+    say("contig taxonomy (MMseqs2) of %d samples, %d threads each, database %s" % (len(todo), threads, db))
+    logdir = os.path.join(s["project"], "imp_run_logs")
+    os.makedirs(logdir, exist_ok=True)
+    if a.dry_run:
+        for k in todo:
+            print("# %s\n%s" % (k, contigtax_cmd(s, k, mm, db, threads)))
+        return 0
+    if a.submit or s["executor"] == "slurm":
+        if not shutil.which("sbatch"):
+            sys.exit("imp3 contigtax: Slurm (sbatch) not found; set executor: local in imp3.yaml to run here")
+        n = int(a.jobs or s.get("parallel_samples") or 10)
+        lanes, codes = [""] * n, []
+        for i, k in enumerate(todo):
+            pre = "\n".join(s.get("pre_commands") or [])
+            wrap = (pre + "\n" if pre else "") + contigtax_cmd(s, k, mm, db, threads)
+            cmd = ["sbatch", "--parsable", "--job-name", "contigtax_%s" % k, "-N", "1", "-c", str(threads),
+                   "--mem", "%dG" % int(s.get("contigtax_mem_gb") or max(64, 4 * threads)),
+                   "--time", s.get("contigtax_time") or "24:00:00",
+                   "--output", os.path.join(logdir, "contigtax_%s_%%j.log" % k)]
+            if lanes[i % n]:
+                cmd += ["--dependency", "afterany:%s" % lanes[i % n]]
+            cmd += shlex.split(s.get("contigtax_sbatch") or "") + ["--wrap", wrap]
+            r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+            jid = r.stdout.strip().split(";")[0] if r.returncode == 0 else ""
+            say("%s: %s" % (k, ("job %s" % jid) if jid else (r.stdout or r.stderr).strip()))
+            if jid:
+                lanes[i % n] = jid
+            codes.append(r.returncode)
+        say("%d contig taxonomy jobs in %d chains (log imp_run_logs/contigtax_<sample>_<job>.log)"
+            % (len(todo), min(n, len(todo))))
+        return max(codes)
+    codes = []
+    for k in todo:
+        log = os.path.join(logdir, "contigtax_%s_local.log" % k)
+        with open(log, "w") as fh:
+            r = subprocess.run(["bash", "-c", contigtax_cmd(s, k, mm, db, threads)], stdout=fh,
+                               stderr=subprocess.STDOUT)
+        say("%s: exit code %d (log %s)" % (k, r.returncode, os.path.relpath(log, s["project"])))
+        codes.append(r.returncode)
+    return max(codes)
+
+
 # ----------------------------------------------------------------------------------------------------------- main
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="imp3", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -1125,6 +1247,15 @@ def main(argv=None):
     p.add_argument("--force", action="store_true", help="also samples with status/all.done")
     p.add_argument("--max-threads", type=int, default=None, help="most threads per rule for this run [max_threads]")
     p.add_argument("extra", nargs=argparse.REMAINDER, help="after --: extra Snakemake options, e.g. -- --until assembly")
+    p = sub.add_parser("contigtax", help="contig taxonomy with MMseqs2 of the finished samples (one job per sample)")
+    p.add_argument("-p", "--project", default=".")
+    p.add_argument("--samples", default="", help="only these finished samples (comma-separated)  [all finished]")
+    p.add_argument("--submit", action="store_true", help="one Slurm job per sample (default with executor: slurm)")
+    p.add_argument("-j", "--jobs", type=int, default=0, help="samples at the same time [parallel_samples]")
+    p.add_argument("--threads", type=int, default=0, help="threads per sample [contigtax_threads, 32]")
+    p.add_argument("--db", default="", help="MMseqs2 database with taxonomy [contigtax_db, <db_path>/mmseqs2/gtdb/SeqDB]")
+    p.add_argument("--force", action="store_true", help="also samples with status/contig_taxonomy.done")
+    p.add_argument("-n", "--dry-run", action="store_true", help="show the commands")
     p = sub.add_parser("status", help="state of every sample")
     p.add_argument("-p", "--project", default=".")
     p = sub.add_parser("tools", help="check that the programs the rules call are in the container")
@@ -1150,7 +1281,7 @@ def main(argv=None):
         ap.print_help()
         return 0
     return {"init": cmd_init, "run": cmd_run, "status": cmd_status, "containerize": cmd_containerize,
-            "tools": cmd_tools}[a.cmd](a)
+            "tools": cmd_tools, "contigtax": cmd_contigtax}[a.cmd](a)
 
 
 if __name__ == "__main__":

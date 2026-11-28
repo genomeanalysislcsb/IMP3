@@ -1,0 +1,7 @@
+name: IMP_mmseqs2
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - mmseqs2=17.b804f

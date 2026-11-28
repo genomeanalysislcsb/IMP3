@@ -6,6 +6,13 @@ IMP3 is the successor of IMP (Narayanasamy et al., *Genome Biol* 2016;17:260). C
 
 ## unreleased (3.1.0)
 
+- **Contig taxonomy with MMseqs2** (`imp3 contigtax`): for finished samples, one job per sample, the MMseqs2
+  taxonomy workflow (ORFs against GTDB proteins, LCA per contig) on the assembly; results in
+  `Analysis/taxonomy/mmseqs2/` (per-contig table with the lineage split into ranks, Kraken-style report, Krona,
+  statistics, provenance), `status/contig_taxonomy.done`. New environment `IMP_mmseqs2` (MMseqs2 17-b804f), optional
+  installer entry `mmseqs2`, settings `contigtax_*` in `imp3.yaml`. Kraken2 on contigs is unchanged; a Snakemake rule
+  in the taxonomy step is planned.
+
 - **Read filtering without false host removal** (`filtering.method`). `bwa_any`, the behaviour up to 3.0.3, removed a
   pair whenever BWA-MEM2 reported a mate as mapped; with short-insert libraries its pairing and mate rescue mark many
   microbial pairs as mapped: on 10 Expobiome stool metagenomes 12–31 % of the pairs, against 0.02–1.1 % human reads

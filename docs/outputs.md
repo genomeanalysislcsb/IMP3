@@ -33,6 +33,7 @@ read pairs.
 | `Analysis/annotation/{mg,mt}.{ID,Name}.{CDS,rRNA,tRNA,ncRNA,CRISPR,…}_counts.tsv` | featureCounts per feature type, by ID or name |
 | `Analysis/taxonomy/bracken/{omic}/{rank}.bracken` | Bracken estimates per rank (earlier runs: `kraken/{omic}.kraken_bracken_{rank}.report`) |
 | `Analysis/taxonomy/mOTUs/{omic}.mOTU.{counts,rel_abun}.tsv` | mOTUs profiles |
+| `Analysis/taxonomy/mmseqs2/{ass}.mmseqs2.contig.*` | contig taxonomy with MMseqs2 + GTDB (`imp3 contigtax`, after the run; see [Taxonomy](steps/taxonomy.md#contig-taxonomy-with-mmseqs2-imp3-contigtax)) |
 | `Binning/MetaWrap/bins.contigs` | contig → final bin |
 
 For a whole study, [IMP explorer](https://genomeanalysislcsb.github.io/imp-explorer/) collects these tables from all
