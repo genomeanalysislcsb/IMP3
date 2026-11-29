@@ -102,7 +102,9 @@ def db_info(db):
         x = file_id(db + suf)
         if x:
             info["files"][os.path.basename(db + suf)] = {"bytes": x["bytes"], "mtime": x["mtime"]}
-    for name in sorted(glob.glob(os.path.join(d, "*version*")) + glob.glob(os.path.join(d, "SOURCE*"))):
+    # notes next to the database: SOURCE (IMP3 installer), <db>.version and <db>.source ('mmseqs databases')
+    for name in sorted(set(glob.glob(os.path.join(d, "*version*")) + glob.glob(os.path.join(d, "SOURCE*")) +
+                           glob.glob(os.path.join(d, "*.source")))):
         try:
             if os.path.getsize(name) < 10000:
                 info.setdefault("notes", {})[os.path.basename(name)] = open(name).read().strip()

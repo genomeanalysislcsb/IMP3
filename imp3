@@ -1211,7 +1211,7 @@ def cmd_contigtax(a):
     db = os.path.normpath(os.path.join(s["project"], os.path.expanduser(str(db))))
     if not all(os.path.exists(db + x) for x in ("", "_taxonomy", "_mapping")):
         sys.exit("imp3 contigtax: no MMseqs2 database with taxonomy at %s (contigtax_db in imp3.yaml or --db; "
-                 "install: mmseqs databases GTDB <db>/mmseqs2/gtdb/SeqDB <tmp>, or the installer's mmseqs2_gtdb)"
+                 "install: mmseqs databases GTDB <db>/mmseqs2/gtdb/SeqDB <tmp>, or the installer: mmseqs2: gtdb: database: GTDB)"
                  % db)
     mm = contigtax_mmseqs(s)
     if not mm:
