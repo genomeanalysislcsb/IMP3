@@ -58,7 +58,7 @@ Settings in `imp3.yaml`:
 
 | key | default | |
 |---|---|---|
-| `contigtax_db` | `<db_path>/mmseqs2/gtdb/SeqDB` | database with taxonomy (`SeqDB`, `SeqDB_taxonomy`, `SeqDB_mapping`) |
+| `contigtax_db` | `<db_path>/mmseqs2/gtdb/SeqDB`, else `<db_path>/../mmseqs2/gtdb/SeqDB` (next to the IMP3 database folder, shared with other tools) | database with taxonomy (`SeqDB`, `SeqDB_taxonomy`, `SeqDB_mapping`) |
 | `contigtax_mmseqs` | IMP_mmseqs2 environment, else PATH | path to `mmseqs` |
 | `contigtax_threads` | 64 | threads per sample |
 | `contigtax_mem_gb` | cluster default per core | memory per sample (`--mem`) |
