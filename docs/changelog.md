@@ -6,6 +6,11 @@ IMP3 is the successor of IMP (Narayanasamy et al., *Genome Biol* 2016;17:260). C
 
 ## unreleased (3.1.0)
 
+- **Deacon filter jobs ran out of memory** on some Expobiome samples: 16 threads with the regular memory per core
+  (~28 GB on aion) were not enough (peak > 28 GB, `OUT_OF_MEMORY`, or the job ended in seconds with a truncated
+  log). Deacon jobs now ask for `filtering.deacon_mem_gb` in total (default 48 GB, spread over the job's cores),
+  doubled on each of two retries.
+
 - **Contig taxonomy with MMseqs2** (`imp3 contigtax`): for finished samples, one job per sample, the MMseqs2
   taxonomy workflow (ORFs against GTDB proteins, LCA per contig) on the assembly; results in
   `Analysis/taxonomy/mmseqs2/` (per-contig table with the lineage split into ranks, Kraken-style report, Krona,

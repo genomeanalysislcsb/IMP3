@@ -185,6 +185,12 @@ DEACON_INDEX = config['filtering'].get('deacon_index', 'deacon/panhuman-1.k31w15
 DEACON_ABS = int(config['filtering'].get('deacon_abs_threshold', 2))
 DEACON_REL = float(config['filtering'].get('deacon_rel_threshold', 0.01))
 DEACON_THREADS = int(config['filtering'].get('deacon_threads', 16))   # threads of a Deacon filter job
+DEACON_MEM_GB = float(config['filtering'].get('deacon_mem_gb', 48))    # memory of a Deacon filter job (doubled per retry)
+
+
+def deacon_mem_mb(wildcards, threads, attempt):
+    """memory per core (IMP3's Slurm profiles ask --mem-per-cpu) for deacon_mem_gb in total, doubled per retry"""
+    return int(-(-DEACON_MEM_GB * 1024 * 2 ** (attempt - 1) // max(threads, 1)))
 BWA_MIN_FRAC = float(config['filtering'].get('bwa_min_aligned_fraction', 0.8))
 BWA_MIN_LEN = int(config['filtering'].get('bwa_min_aligned_length', 30))
 BWA_MAX_MM = float(config['filtering'].get('bwa_max_mismatch_fraction', 0.05))

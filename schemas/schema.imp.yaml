@@ -147,6 +147,8 @@ properties:
         type: number
       deacon_threads:
         type: integer
+      deacon_mem_gb:
+        type: number
   keep_rrnas:
     type: boolean
   sortmerna:
