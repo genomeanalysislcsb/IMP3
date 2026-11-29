@@ -43,7 +43,7 @@ missing; remove it when it is done (the commit says so).
 
 - **MMseqs2 contig taxonomy as a step.** `imp3 contigtax` runs it after the run; add a rule in the taxonomy step
   (`taxonomy: contigs: kraken | mmseqs2 | both`) calling `workflow/scripts/taxonomy/mmseqs2_contigs.py`, after the
-  Expobiome rerun. Then: defaults for threads / memory from timing runs (BHC01 at 32 and 64 threads), IMP_mmseqs2 in
+  Expobiome rerun. Then: IMP_mmseqs2 in
   the image, imp-explorer reading `Analysis/taxonomy/mmseqs2/` (contig and MAG pages, comparison with Kraken2).
 
 ## Installation and tests

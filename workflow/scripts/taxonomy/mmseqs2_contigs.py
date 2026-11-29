@@ -129,7 +129,7 @@ def main():
     ap.add_argument("--sample-dir", required=True, help="imp/<SAMPLE> of a finished IMP3 run")
     ap.add_argument("--sample", default="", help="sample name [folder name]")
     ap.add_argument("--db", required=True, help="MMseqs2 database with taxonomy (e.g. <db>/mmseqs2/gtdb/SeqDB)")
-    ap.add_argument("--threads", type=int, default=32)
+    ap.add_argument("--threads", type=int, default=64)
     ap.add_argument("--mmseqs", default="", help="mmseqs program [PATH]")
     ap.add_argument("--outdir", default="", help="[<sample>/Analysis/taxonomy/mmseqs2]")
     ap.add_argument("--tmp", default="", help="temporary folder root [the output folder]")

@@ -35,7 +35,7 @@ in the database, so more contigs and more base pairs get a taxon than with k-mer
 For now it runs after IMP3, on finished samples (`status/all.done`), one job per sample:
 
 ```bash
-imp3 contigtax -p <project> [--samples S1,S2] [--threads 32] [--db <SeqDB>] [--dry-run] [--force]
+imp3 contigtax -p <project> [--samples S1,S2] [--threads 64] [--db <SeqDB>] [--dry-run] [--force]
 ```
 
 With `executor: slurm` the jobs are submitted in `parallel_samples` chains (like `imp3 run --submit`), logs
@@ -60,13 +60,18 @@ Settings in `imp3.yaml`:
 |---|---|---|
 | `contigtax_db` | `<db_path>/mmseqs2/gtdb/SeqDB` | database with taxonomy (`SeqDB`, `SeqDB_taxonomy`, `SeqDB_mapping`) |
 | `contigtax_mmseqs` | IMP_mmseqs2 environment, else PATH | path to `mmseqs` |
-| `contigtax_threads` | 32 | threads per sample |
+| `contigtax_threads` | 64 | threads per sample |
 | `contigtax_mem_gb` | cluster default per core | memory per sample (`--mem`) |
 | `contigtax_time` | `24:00:00` | time limit per sample |
 | `contigtax_split_memory_limit` | 80 % of the Slurm job's memory | MMseqs2 `--split-memory-limit`; MMseqs2 sizes its search from the node's memory, not the job's, so without it a job can run out of memory |
 | `contigtax_tmp` | output folder | root of the temporary folder (removed at the end) |
 | `contigtax_args` | – | extra options for `mmseqs taxonomy` (e.g. `--lca-mode 3`, `-s 2`) |
 | `contigtax_sbatch` | – | extra sbatch options |
+
+Run time and memory, BHC01 (co-assembly of 347,000 contigs, 463 Mb, against GTDB): 64 threads with the default
+memory per core on aion (109 GB) took 4 h 09 min (155 CPU-hours, 58 % of the reserved core time) and classified
+96.3 % of the contigs (98.6 % of the bp; Kraken2 on the same contigs: 30.9 % / 38.7 %). More threads shorten the run
+less than they add to the core-hours, and a 128-core job needs a whole node; 64 is the default.
 
 The `mmseqs` program comes from `workflow/envs/IMP_mmseqs2.yaml`: create it once under the IMP3 `conda_prefix`
 (the error message of `imp3 contigtax` prints the command), or set `contigtax_mmseqs`. The database: `mmseqs databases
