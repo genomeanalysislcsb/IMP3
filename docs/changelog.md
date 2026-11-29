@@ -6,6 +6,11 @@ IMP3 is the successor of IMP (Narayanasamy et al., *Genome Biol* 2016;17:260). C
 
 ## unreleased (3.1.0)
 
+- **`imp3 run --submit` joins the existing chains**: masters of the project already in the queue count towards
+  `parallel_samples`; new samples (e.g. restarts of failed ones) are appended to the ends of their chains instead
+  of starting new chains next to them, and samples that already have a master in the queue are not submitted again
+  (duplicate masters). `--new-chains` restores the old behaviour.
+
 - **Deacon filter jobs ran out of memory** on some Expobiome samples: 16 threads with the regular memory per core
   (~28 GB on aion) were not enough (peak > 28 GB, `OUT_OF_MEMORY`, or the job ended in seconds with a truncated
   log). Deacon jobs now ask for `filtering.deacon_mem_gb` in total (default 48 GB, spread over the job's cores),

@@ -548,11 +548,52 @@ def submit_master(s, sample, extra, after=""):
     return out.returncode, jid
 
 
-def submit_masters(s, samples, extra, n):
+def queued_masters(project):
+    """masters of this project in the queue (pending or running): {job id: (sample, [job ids it waits for])};
+    a master job is named imp3_<sample> and was submitted from the project folder"""
+    if not shutil.which("squeue"):
+        return {}
+    r = subprocess.run(["squeue", "-h", "-u", os.environ.get("USER") or "", "-o", "%i|%j|%E|%Z"],
+                       stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, universal_newlines=True)
+    if r.returncode:
+        return {}
+    real = os.path.realpath(project)
+    out = {}
+    for line in r.stdout.splitlines():
+        p = line.split("|")
+        if len(p) < 4 or not p[1].startswith("imp3_"):
+            continue
+        try:
+            if os.path.realpath(p[3]) != real:
+                continue
+        except OSError:
+            continue
+        out[p[0].split(";")[0]] = (p[1][len("imp3_"):], re.findall(r"after\w*:(\d+)", p[2]))
+    return out
+
+
+def submit_masters(s, samples, extra, n, append=True):
     """at most n masters at a time: the samples are dealt round-robin into n chains, and every master after the
     first of its chain waits for the previous one (afterany: a failed sample does not hold up its chain). So the
-    masters never fill the account's job limit and leave no room for the rules they submit"""
+    masters never fill the account's job limit and leave no room for the rules they submit.
+    append: masters of this project already in the queue count; new samples join the ends of their chains (and new
+    chains only up to n), and samples that already have a master in the queue are skipped"""
     lanes, codes = [""] * n, []
+    if append:
+        q = queued_masters(s["project"])
+        busy = {v[0] for v in q.values()}
+        skip = [k for k in samples if k in busy]
+        if skip:
+            say("already in the queue, not submitted again: %s" % ", ".join(skip))
+        samples = [k for k in samples if k not in busy]
+        waited = {d for v in q.values() for d in v[1]}
+        tails = sorted((j for j in q if j not in waited), key=lambda j: int(j) if j.isdigit() else 0)
+        if tails:
+            lanes = tails[:n] + [""] * max(0, n - len(tails))
+            say("%d masters of this project in the queue in %d chains: new samples join them (%d chains at most)"
+                % (len(q), len(tails), max(n, len(tails))))
+        if not samples:
+            return 0
     for i, k in enumerate(samples):
         rc, jid = submit_master(s, k, extra, lanes[i % n])
         codes.append(rc)
@@ -589,7 +630,8 @@ def cmd_run(a):
     if a.submit and not a.dry_run:
         if not shutil.which("sbatch"):
             sys.exit("imp3: --submit needs sbatch (Slurm)")
-        return submit_masters(s, list(todo), extra, max(1, int(a.jobs or s["parallel_samples"])))
+        return submit_masters(s, list(todo), extra, max(1, int(a.jobs or s["parallel_samples"])),
+                              append=not a.new_chains)
     n = 1 if a.foreground or a.dry_run else max(1, min(int(a.jobs or s["parallel_samples"]), len(todo)))
     if s["executor"] == "local" and not a.jobs:
         n = 1                      # one machine: one sample after the other, each with all cores
@@ -1243,6 +1285,8 @@ def main(argv=None):
     p.add_argument("--samples", default="", help="only these samples (comma-separated)")
     p.add_argument("-j", "--jobs", type=int, default=0, help="samples at the same time [parallel_samples]")
     p.add_argument("--submit", action="store_true", help="submit every sample's master as a Slurm job (no tmux)")
+    p.add_argument("--new-chains", action="store_true", help="with --submit: start new chains instead of appending "
+                   "the samples to the chains of this project's masters already in the queue")
     p.add_argument("--foreground", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("-n", "--dry-run", action="store_true", help="show what would run")
     p.add_argument("--force", action="store_true", help="also samples with status/all.done")
