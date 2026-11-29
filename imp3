@@ -731,6 +731,11 @@ def cmd_smorf(a):
     workflow/scripts/smorf/imp3_smorf.py, outputs in imp/<sample>/Analysis/smORF and
     imp/<sample>/Analysis/annotation/annotation_CDS_RNA_hmms_smORF.gff.gz, status/smorf.done when finished"""
     s = load_settings(a.project)
+    # the smORF script, its settings and environment come from the IMP3 checkout running this command, which may
+    # differ from the project's imp3_dir (projects run with another checkout, e.g. main without the smORF module)
+    if os.path.realpath(s["imp3_dir"]) != os.path.realpath(IMP3_DIR):
+        say("smORF module from %s (project imp3_dir: %s)" % (IMP3_DIR, s["imp3_dir"]))
+    s["imp3_dir"] = IMP3_DIR
     root = os.path.join(s["project"], "imp")
     done = sorted((os.path.basename(os.path.dirname(os.path.dirname(p)))
                    for p in glob.glob(os.path.join(root, "*", DONE))), key=natural)
