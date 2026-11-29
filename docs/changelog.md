@@ -6,6 +6,11 @@ IMP3 is the successor of IMP (Narayanasamy et al., *Genome Biol* 2016;17:260). C
 
 ## unreleased (3.1.0)
 
+- **Mantis retries with more memory, not less**: every retry halved the cores (96, 48, 32, 24) and, since memory
+  comes per core, the memory, so a sample that ran out of memory (Expobiome BHC22: OUT_OF_MEMORY at 96 cores /
+  164 GB and 48 cores / 82 GB) failed on every attempt. Retries now get a whole node (128 cores), Mantis plans with
+  a smaller share of the job's memory on each attempt (55 / 45 / 35 %), and retries get the longer runtime.
+
 - **`imp3 run --submit` joins the existing chains**: masters of the project already in the queue count towards
   `parallel_samples`; new samples (e.g. restarts of failed ones) are appended to the ends of their chains instead
   of starting new chains next to them, and samples that already have a master in the queue are not submitted again

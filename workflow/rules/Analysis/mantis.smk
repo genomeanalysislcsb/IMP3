@@ -12,18 +12,23 @@ include:
 #     return attempt * max(mem_avail_mb, 4000)
 
 def get_max_cores_man(wildcards, attempt):
-    cores = max(getThreads(96, bigmem=True, high_mem_cluster=False), 1)
-    return max(cores / attempt, 1)
+    """96 cores, a whole node (128) on retries: memory comes per core (aion), so the earlier halving of the cores
+    per retry also halved the memory, and a sample that ran out of memory failed again on every retry"""
+    first = max(getThreads(96, bigmem=True, high_mem_cluster=False), 1)
+    return first if attempt == 1 else max(getThreads(128, bigmem=True, high_mem_cluster=False), first)
+
+
+def get_mantis_mem_gb(wildcards, threads, attempt):
+    """memory Mantis may plan with: a share of what the job gets (threads x memory per core), smaller on every retry
+    (55 / 45 / 35 %): Mantis' own planning was exceeded on large samples (OUT_OF_MEMORY at 96 cores / 164 GB)"""
+    share = {1: 0.55, 2: 0.45}.get(attempt, 0.35)
+    return max(math.floor(threads * MAIN_BIGMEMCORE_MB / 1024 * share), 4)
 
 # Mantis: protein annotation
 # NOTE: assumming that mantis has been setup
 def set_ma_runtime(wildcards, attempt):
-    if attempt == 1:
-        return SHORT_RUNTIME
-    elif attempt == 2:
-        return SHORT_RUNTIME
-    else:
-        return MEDIUM_RUNTIME
+    # retries plan with less memory (fewer Mantis workers): more time
+    return SHORT_RUNTIME if attempt == 1 else MEDIUM_RUNTIME
 
 rule mantis_annot:
     input:
@@ -46,7 +51,7 @@ rule mantis_annot:
         # memory Mantis may plan with: 55 % of what this job gets (threads x memory per core), not of a whole node:
         # with fewer threads (retries, small samples, max_threads) Mantis otherwise planned with more memory than the
         # job has, and Slurm killed workers (oom_kill), which fails the job even when Mantis finished
-        mem_avail_gb = lambda wildcards, threads: max(math.floor(threads * MAIN_BIGMEMCORE_MB / 1024 * 0.55), 4),
+        mem_avail_gb = lambda wildcards, resources: resources.mantis_mem_gb,
         # mem_avail_gb = math.floor(float(HIGH_MEM_BIGMEMTOTAL) * to_gb_dict[config['cluster_specs']['mem_unit']] * 0.75),
         # job-private work dir inside the shadow dir (below tmp_root, on disk), not /dev/shm: tmpfs counts as the job's
         # memory, so Mantis' intermediate and gzipped files pushed the job over its memory limit after Mantis had
@@ -61,7 +66,8 @@ rule mantis_annot:
         3
     resources:
         runtime = set_ma_runtime,
-        mem_mb = MAIN_BIGMEMCORE_MB
+        mem_mb = MAIN_BIGMEMCORE_MB,
+        mantis_mem_gb = get_mantis_mem_gb
     message:
         "Mantis: annotate {input}"
     conda:
