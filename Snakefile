@@ -186,6 +186,8 @@ if EMAIL == "":
               rm -rf {config[tmp_dir]} &>> status/logs/cleanup.log
               rm -rf .snakemake &>> status/logs/cleanup.log
               """)
+    onerror:
+        shell("mkdir -p status/logs; rm -rf {config[tmp_dir]} &>> status/logs/cleanup.log")
 else:
     onsuccess:
         shell("""
@@ -195,7 +197,8 @@ else:
               rm -rf .snakemake &>> status/logs/cleanup.log
               """)
     onerror:
-        shell('echo "$(date) {config[sessionName]}" | mail -s "IMP3 exited with error" {EMAIL}')
+        shell('echo "$(date) {config[sessionName]}" | mail -s "IMP3 exited with error" {EMAIL}; '
+              'rm -rf {config[tmp_dir]} &>> status/logs/cleanup.log')
     onstart:
         shell('echo "$(date) {config[sessionName]}" | mail -s "IMP3 started" {EMAIL}')
 
