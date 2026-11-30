@@ -20,13 +20,12 @@ def get_max_cores_man(wildcards, attempt):
 
 
 def get_mantis_workers(wildcards, threads, attempt):
-    """Mantis workers (-c): the job's cores minus 12 on the first attempt; retries keep the whole node's memory but run
-    half / a quarter of the workers. Large samples (BHC05: 372,000 proteins) ran out of memory on 128 cores with 116
-    workers in every attempt although Mantis itself finished: a worker or its HMMER process was killed (oom_kill), so
-    its results cannot be trusted and the job fails"""
-    if attempt == 1:
-        return max(threads - 12, 1) if threads > 12 else threads
-    return max(threads // (2 if attempt == 2 else 4), 1)
+    """Mantis workers (-c): half of the job's cores (about 3.3 GB per worker on aion), a quarter from the third
+    attempt. Mantis' peak memory grows with the number of workers, not with the job's memory: with cores - 12 workers
+    (84 on 96 cores, 116 on 128) many Expobiome samples ran out of memory although Mantis finished (a worker or its
+    HMMER process oom-killed: results incomplete, job failed); the same samples passed with 36 workers on 48 cores
+    (BHC20, BHC26), and BHC05 / BRL14 failed with 116 workers on a whole node"""
+    return max(threads // (2 if attempt <= 2 else 4), 1)
 
 
 def get_mantis_mem_gb(wildcards, threads, attempt):
@@ -106,7 +105,7 @@ rule mantis_annot:
         (mantis  check  --mantis_config {input.config} >> {log} 2>&1 && echo "Mantis is installed correctly." >> {log}) \
         || (echo "Mantis is not installed correctly." >> {log} && mantis setup --mantis_config {input.config} --cores {threads} >> {log} 2>&1)
         
-        # fewer Mantis workers than cores (memory pressure): cores - 12, on retries half / a quarter of the cores
+        # fewer Mantis workers than cores (memory pressure): half, from the third attempt a quarter of the cores
         mantis_cores={params.workers}
         echo "### Mantis: {threads} cores, $mantis_cores workers, memory plan {params.mem_avail_gb} GB ###" >> {log}
 
