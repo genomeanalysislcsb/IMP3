@@ -13,9 +13,20 @@ include:
 
 def get_max_cores_man(wildcards, attempt):
     """96 cores, a whole node (128) on retries: memory comes per core (aion), so the earlier halving of the cores
-    per retry also halved the memory, and a sample that ran out of memory failed again on every retry"""
+    per retry also halved the memory, and a sample that ran out of memory failed again on every retry (the number of
+    Mantis workers is reduced instead: get_mantis_workers)"""
     first = max(getThreads(96, bigmem=True, high_mem_cluster=False), 1)
     return first if attempt == 1 else max(getThreads(128, bigmem=True, high_mem_cluster=False), first)
+
+
+def get_mantis_workers(wildcards, threads, attempt):
+    """Mantis workers (-c): the job's cores minus 12 on the first attempt; retries keep the whole node's memory but run
+    half / a quarter of the workers. Large samples (BHC05: 372,000 proteins) ran out of memory on 128 cores with 116
+    workers in every attempt although Mantis itself finished: a worker or its HMMER process was killed (oom_kill), so
+    its results cannot be trusted and the job fails"""
+    if attempt == 1:
+        return max(threads - 12, 1) if threads > 12 else threads
+    return max(threads // (2 if attempt == 2 else 4), 1)
 
 
 def get_mantis_mem_gb(wildcards, threads, attempt):
@@ -58,7 +69,7 @@ rule mantis_annot:
         # finished (oom_kill -> failed job, outputs removed, retried); fixed /dev/shm paths also collided between two
         # Mantis jobs on one node and were never removed
         node_tmp_dir="mantis_tmp",
-        sub_threads = 12
+        workers = lambda wildcards, resources: resources.mantis_workers
     threads:
         get_max_cores_man
         # getThreads(128, bigmem=True, high_mem_cluster=False)
@@ -67,7 +78,8 @@ rule mantis_annot:
     resources:
         runtime = set_ma_runtime,
         mem_mb = MAIN_BIGMEMCORE_MB,
-        mantis_mem_gb = get_mantis_mem_gb
+        mantis_mem_gb = get_mantis_mem_gb,
+        mantis_workers = get_mantis_workers
     message:
         "Mantis: annotate {input}"
     conda:
@@ -94,12 +106,9 @@ rule mantis_annot:
         (mantis  check  --mantis_config {input.config} >> {log} 2>&1 && echo "Mantis is installed correctly." >> {log}) \
         || (echo "Mantis is not installed correctly." >> {log} && mantis setup --mantis_config {input.config} --cores {threads} >> {log} 2>&1)
         
-        # Use N less cores to reduce memory pressure
-        if [ {threads} -gt {params.sub_threads} ]; then
-            mantis_cores=$(echo "{threads} - {params.sub_threads}" | bc)
-        else
-            mantis_cores={threads}
-        fi
+        # fewer Mantis workers than cores (memory pressure): cores - 12, on retries half / a quarter of the cores
+        mantis_cores={params.workers}
+        echo "### Mantis: {threads} cores, $mantis_cores workers, memory plan {params.mem_avail_gb} GB ###" >> {log}
 
         # Run Mantis
         rm -rf {params.odir} >> {log} 2>&1
