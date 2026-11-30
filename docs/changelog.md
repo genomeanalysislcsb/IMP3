@@ -6,6 +6,12 @@ IMP3 is the successor of IMP (Narayanasamy et al., *Genome Biol* 2016;17:260). C
 
 ## unreleased (3.1.0)
 
+- **Kraken2 on metatranscriptome reads without a combined copy**: to classify the rRNA reads too, `kraken_reads`
+  wrote the reads and the rRNA reads into one uncompressed file per mate (the size of the whole metaT library) in
+  the shadow folder, in memory with the default `tmp_root` (/dev/shm); an Expobiome sample ran out of memory on an
+  iris bigmem node. The rRNA files are now given to Kraken2 as a second pair of input files (single-end: a second
+  file), which gives the same classification, report and output.
+
 - **Mantis retries with more memory, not less**: every retry halved the cores (96, 48, 32, 24) and, since memory
   comes per core, the memory, so a sample that ran out of memory (Expobiome BHC22: OUT_OF_MEMORY at 96 cores /
   164 GB and 48 cores / 82 GB) failed on every attempt. Retries now get a whole node (128 cores), Mantis plans with

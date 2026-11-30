@@ -47,16 +47,13 @@ rule kraken_reads:
         mkdir -p Analysis/taxonomy/kraken >> {log} 2>&1
 
         # If `type` is `mt` add rRNAs to read files
+        # mt: the rRNA reads are classified too, as a second input file (one output and report); no combined
+        # uncompressed copy (the size of the whole metaT library in the shadow folder)
         if [ "{wildcards.type}" == "mt" ] && [ "{params.keep_rrnas}" == "False" ]; then
-            echo "rRNA reads will be added to input reads..." >> {log}
-            k_se="{input.reads}.tmp"
-
             rrna_se=$(get_rrna_file {input.rrna_se} 2>> {log})
-
-            # Combine input reads with rRNA reads
             if [ -n "$rrna_se" ]; then
-                echo "Combining input reads with rRNA reads..." >> {log}
-                {{ zcat {input.reads}; zcat -f "$rrna_se"; }} > ${{k_se}} 2>> {log}
+                echo "rRNA reads are classified together with the input reads." >> {log}
+                k_se="{input.reads} $rrna_se"
             else
                 echo "Error: rRNA file not found" >> {log}
                 exit 1
@@ -74,12 +71,7 @@ rule kraken_reads:
                 {params.report_minimizer} \
                 --output {params.tmp_out} \
                 --report {output[1]} \
-                ${{k_se}} >> {log} 2>&1
-
-        # If `type` is `mt` remove temporary read files
-        if [ "{wildcards.type}" == "mt" ]; then
-            rm -f {input.reads}.tmp
-        fi
+                $k_se >> {log} 2>&1
 
         gzip {params.tmp_out} >> {log} 2>&1
         """

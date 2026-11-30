@@ -53,29 +53,19 @@ rule kraken_reads:
         # Run kraken2 on paired-end reads
         mkdir -p Analysis/taxonomy/kraken >> {log} 2>&1
 
-        # If `type` is `mt` add rRNAs to read files
+        # mt: the rRNA pairs are classified too, given to Kraken2 as a second pair of files (Kraken2 takes the files
+        # of --paired two by two, one output and report). No combined uncompressed copy: it took the size of the
+        # whole metaT library in the shadow folder (in memory with tmp_root /dev/shm)
         if [ "{wildcards.type}" == "mt" ] && [ "{params.keep_rrnas}" == "False" ]; then
-            echo "rRNA reads will be added to input reads..." >> {log}
-            k_r1="{input.r1}.tmp"
-            k_r2="{input.r2}.tmp"
-
-            # rrna_r1=$(get_rrna_file {input.rrna_r1})
-            # rrna_r2=$(get_rrna_file {input.rrna_r2})
-
-            # Combine input reads with rRNA reads
             if [ -f {input.rrna_r1} ] && [ -f {input.rrna_r2} ]; then
-                echo "Combining input reads with rRNA reads..." >> {log}
-                # zcat {input.r1} <(zcat "$rrna_r1" || cat "$rrna_r1") > ${{k_r1}}
-                zcat {input.r1} {input.rrna_r1} > ${{k_r1}}
-                # zcat {input.r2} <(zcat "$rrna_r2" || cat "$rrna_r2") > ${{k_r2}}
-                zcat {input.r2} {input.rrna_r2} > ${{k_r2}}
+                echo "rRNA reads are classified together with the input reads." >> {log}
+                k_pairs="{input.r1} {input.r2} {input.rrna_r1} {input.rrna_r2}"
             else
                 echo "Error: rRNA files not found" >> {log}
                 exit 1
             fi
         else
-            k_r1="{input.r1}"
-            k_r2="{input.r2}"
+            k_pairs="{input.r1} {input.r2}"
         fi
 
         echo "Running kraken2 on paired-end reads..." >> {log}
@@ -88,12 +78,7 @@ rule kraken_reads:
                 {params.report_minimizer} \
                 --output {params.tmp_out} \
                 --report {output[1]} \
-                ${{k_r1}} ${{k_r2}} >> {log} 2>&1
-
-        # If `type` is `mt` remove temporary read files
-        if [ "{wildcards.type}" == "mt" ]; then
-            rm -f {input.r1}.tmp {input.r2}.tmp
-        fi
+                $k_pairs >> {log} 2>&1
 
         echo "Compressing {params.tmp_out}..." >> {log}
         gzip {params.tmp_out} >> {log} 2>&1
