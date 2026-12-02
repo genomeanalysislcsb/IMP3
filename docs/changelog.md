@@ -6,13 +6,6 @@ IMP3 is the successor of IMP (Narayanasamy et al., *Genome Biol* 2016;17:260). C
 
 ## unreleased (3.1.0)
 
-- **Temporary folders removed when jobs end**: every cluster job reads the workflow again and created a new
-  temporary folder of its own (`<tmp_root>/tmp_<id>`, also holding Snakemake's shadow folders) that was never
-  removed: left in the nodes' memory with the default `/dev/shm`, piling up in `tmp_root` on a shared file system
-  (Expobiome MT-Ext: 142 folders). The master now creates one folder per run (`<sample>_tmp_<id>`) and passes it to
-  its jobs (`$IMP3_RUN_TMPDIR`); each job works in its own sub-folder and removes it when it ends, and the master
-  removes the run's folder at the end, also when the run fails.
-
 - **Kraken2 on metatranscriptome reads without a combined copy**: to classify the rRNA reads too, `kraken_reads`
   wrote the reads and the rRNA reads into one uncompressed file per mate (the size of the whole metaT library) in
   the shadow folder, in memory with the default `tmp_root` (/dev/shm); an Expobiome sample ran out of memory on an

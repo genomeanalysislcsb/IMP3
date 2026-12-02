@@ -17,7 +17,6 @@ from snakemake.utils import validate
 
 import time
 import uuid
-import atexit
 
 
 if not workflow.config:
@@ -280,38 +279,21 @@ if config['cluster_specs'].get('high_mem_cluster'):
 else:
     USE_HIGH_MEM_CLUSTER = False
 
-# Temporary folder of the run (IMP3's temporary files and Snakemake's shadow folders) below the tmp root: /dev/shm
-# (default, RAM), or `tmp_root` in the config / $IMP3_TMP_ROOT (a shared file system, workstations, containers).
-# The master creates <tmp root>/<sample>_tmp_<id> and passes it to its cluster jobs ($IMP3_RUN_TMPDIR, exported by
-# sbatch); every cluster job (which reads this file again) works in its own sub-folder job_<id> and removes it when it
-# ends. Before, every job created a new folder of its own that was never removed (left in RAM on the nodes with
-# /dev/shm, piling up in tmp_root on a shared file system). The master removes the run's folder at the end (Snakefile
-# onsuccess / onerror).
+# Get base temporary directory path (usually sample ID)
 base_tmpdir = config['tmp_dir']
-basename = "_".join(base_tmpdir.strip("/").split("/")[-2:]) or "imp3_tmp"      # e.g. /dev/shm/BRC03/tmp -> BRC03_tmp
+basename = os.path.basename(base_tmpdir)
+
+# Create unique identifier
 unique_id = str(uuid.uuid4())[:8]
+unique_tmpdir = f"{basename}_{unique_id}"
+
+# Create full path below the tmp root: /dev/shm (default, RAM), or `tmp_root` in the config / $IMP3_TMP_ROOT for
+# machines with little shared memory (workstations, containers)
 TMP_ROOT = os.path.expandvars(str(config.get('tmp_root') or os.environ.get('IMP3_TMP_ROOT') or '/dev/shm'))
-RUN_TMPDIR = os.environ.get('IMP3_RUN_TMPDIR')
+TMPDIR = os.path.join(TMP_ROOT, unique_tmpdir)
 
-
-def _remove_job_tmpdir(path):
-    shutil.rmtree(path, ignore_errors=True)
-    if path.startswith(("/dev/shm/", "/tmp/")) and os.environ.get('IMP3_RUN_HOST') != os.uname()[1]:
-        try:                                # node-local tmp root on another node than the master: the run's folder
-            os.rmdir(os.path.dirname(path)) # there, if empty (on the master's node or a shared file system it stays)
-        except OSError:
-            pass
-
-
-if RUN_TMPDIR:                              # a cluster job of a running master
-    TMPDIR = os.path.join(RUN_TMPDIR, "job_" + unique_id)
-    os.makedirs(TMPDIR, exist_ok=True)
-    atexit.register(_remove_job_tmpdir, TMPDIR)
-else:                                       # the master (or a run without cluster jobs)
-    TMPDIR = os.path.join(TMP_ROOT, f"{basename}_{unique_id}")
-    os.makedirs(TMPDIR, exist_ok=True)
-    os.environ['IMP3_RUN_TMPDIR'] = TMPDIR
-    os.environ['IMP3_RUN_HOST'] = os.uname()[1]
+# Create the temporary directory if it doesn't exist
+os.makedirs(TMPDIR, exist_ok=True)
 
 # Update all temporary directory references
 config['tmp_dir'] = TMPDIR
