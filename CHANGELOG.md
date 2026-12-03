@@ -6,6 +6,10 @@ IMP3 is the successor of IMP (Narayanasamy et al., *Genome Biol* 2016;17:260). C
 
 ## unreleased (3.1.0)
 
+- **Kraken2 on large read libraries** (`kraken_reads`): the per-read output goes straight into gzip instead of an
+  uncompressed file in the shadow folder (tens of GB for a large metaT library, held in memory with the default
+  `tmp_root` /dev/shm), and the memory grows by `kraken.retry_mem_step` (default 0.5 of the first request) per retry.
+  The first request stays the database size x 1.3. Found with an Expobiome metaT library 5x the usual size (OOM).
 - **Read filtering without false host removal** (`filtering.method`). `bwa_any`, the behaviour up to 3.0.3, removed a
   pair whenever BWA-MEM2 reported a mate as mapped; with short-insert libraries its pairing and mate rescue mark many
   microbial pairs as mapped: on 10 Expobiome stool metagenomes 12–31 % of the pairs, against 0.02–1.1 % human reads

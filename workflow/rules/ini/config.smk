@@ -203,6 +203,16 @@ DEACON_REFS = [s for s in FILTER if s not in DEACON_STEPS]   # with method deaco
 # database fits into a regular node's memory (otherwise it is re-read from disk all the time). Default false: the
 # database is loaded, threads sized from its size and the big-memory specs
 KRAKEN_MMAP = str(config.get('kraken', {}).get('memory_mapping', False)).lower() in ['true', '1', 'yes', 'y', 't']
+KRAKEN_MEM_STEP = float(config.get('kraken', {}).get('retry_mem_step', 0.5))   # extra memory per retry (share)
+
+
+def kraken_reads_mem_mb(wildcards, attempt):
+    """memory per core of kraken_reads (IMP3's Slurm profiles ask --mem-per-cpu): the database size x 1.3 on the first
+    attempt (KRAKTHREADS cores x the large-memory core), + retry_mem_step of it per retry (a large metaT library
+    needs more than the 30 % head room); with memory mapping the normal core"""
+    if KRAKEN_MMAP:
+        return MAIN_MEMCORE_MB
+    return int(HIGH_MEM_BIGMEMCORE_MB * (1 + KRAKEN_MEM_STEP * (attempt - 1)))
 KRAKEN_MMAP_OPT = '--memory-mapping' if KRAKEN_MMAP else ''
 IMP_ASSEMBLER = config['assembly']['assembler']
 # metaSPAdes (and with it the long-read hybrid assembly) was removed: its hybrid rules never worked, and MEGAHIT

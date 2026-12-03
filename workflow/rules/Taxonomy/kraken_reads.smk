@@ -15,7 +15,7 @@ rule kraken_reads:
         "Analysis/taxonomy/kraken/{type}.pe.kraken.report"
     resources:
         runtime = SHORT_RUNTIME,
-        mem_mb = MAIN_MEMCORE_MB if KRAKEN_MMAP else HIGH_MEM_BIGMEMCORE_MB
+        mem_mb = kraken_reads_mem_mb
     params:
         tmp_out = lambda wildcards: f"Analysis/taxonomy/kraken/{wildcards.type}.pe.kraken.output",
         confidence = config['kraken']['confidence'],
@@ -68,6 +68,8 @@ rule kraken_reads:
             k_pairs="{input.r1} {input.r2}"
         fi
 
+        # the per-read output goes straight into gzip: uncompressed it is tens of GB for a large metaT library, and
+        # in the shadow folder (in memory with tmp_root /dev/shm) it counted against the job's memory
         echo "Running kraken2 on paired-end reads..." >> {log}
         kraken2 --db {params.database} {KRAKEN_MMAP_OPT} \
                 --confidence {params.confidence} \
@@ -76,12 +78,9 @@ rule kraken_reads:
                 --use-names \
                 --minimum-hit-groups {params.min_hit_groups} \
                 {params.report_minimizer} \
-                --output {params.tmp_out} \
+                --output - \
                 --report {output[1]} \
-                $k_pairs >> {log} 2>&1
-
-        echo "Compressing {params.tmp_out}..." >> {log}
-        gzip {params.tmp_out} >> {log} 2>&1
+                $k_pairs 2>> {log} | gzip > {output[0]}
         echo "Done." >> {log}
         """
 
@@ -94,7 +93,7 @@ rule kraken_reads_se:
         report("Analysis/taxonomy/kraken/{type}.se.kraken.report",category="Taxonomy")
     resources:
         runtime = VERY_SHORT_RUNTIME,
-        mem_mb = MAIN_MEMCORE_MB if KRAKEN_MMAP else HIGH_MEM_BIGMEMCORE_MB
+        mem_mb = kraken_reads_mem_mb
     params:
         tmp_out = lambda wildcards: os.path.join("Analysis/taxonomy/kraken", f"{wildcards.type}.se.kraken.output"),
         confidence = config['kraken']['confidence'],
@@ -170,17 +169,14 @@ rule kraken_reads_se:
                 --use-names \
                 --minimum-hit-groups {params.min_hit_groups} \
                 {params.report_minimizer} \
-                --output {params.tmp_out} \
+                --output - \
                 --report {output[1]} \
-                ${{k_se}} >> {log} 2>&1
+                ${{k_se}} 2>> {log} | gzip > {output[0]}
 
         # If `type` is `mt` remove temporary read files
         if [ "{wildcards.type}" == "mt" ]; then
             rm -f {input.reads}.tmp
         fi
-
-        echo "Compressing {params.tmp_out}..." >> {log}
-        gzip {params.tmp_out} >> {log} 2>&1
         echo "Done." >> {log}
         """
 

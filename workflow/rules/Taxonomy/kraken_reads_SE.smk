@@ -12,7 +12,7 @@ rule kraken_reads:
         report("Analysis/taxonomy/kraken/{type}.kraken.unfiltered.report", category="Taxonomy")
     resources:
         runtime = VERY_SHORT_RUNTIME,
-        mem_mb = MAIN_MEMCORE_MB if KRAKEN_MMAP else HIGH_MEM_BIGMEMCORE_MB
+        mem_mb = kraken_reads_mem_mb
     params:
         tmp_out = lambda wildcards: os.path.join("Analysis/taxonomy/kraken", f"{wildcards.type}.se.kraken.output"),
         confidence = config['kraken']['confidence'],
@@ -69,11 +69,9 @@ rule kraken_reads:
                 --use-names \
                 --minimum-hit-groups {params.min_hit_groups} \
                 {params.report_minimizer} \
-                --output {params.tmp_out} \
+                --output - \
                 --report {output[1]} \
-                $k_se >> {log} 2>&1
-
-        gzip {params.tmp_out} >> {log} 2>&1
+                $k_se 2>> {log} | gzip > {output[0]}
         """
 
 rule filter_kraken_read_report:
