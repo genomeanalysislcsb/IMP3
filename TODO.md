@@ -29,6 +29,13 @@ missing; remove it when it is done (the commit says so).
 
 ## Analysis
 
+- **featureCounts: count fragments, not mates** (after the Expobiome rerun). The paired count rules in
+  `featureCount.smk` use `-p` without `--countReadPairs`; since Subread 2.0.2 (IMP3 uses 2.0.6) that counts every mate,
+  so a pair on a gene counts 2 and a pair with one mate on it 1 ("assigned on the single-end mode" in the logs). The
+  remap module and the strandedness check already count pairs (`-p --countReadPairs`), so intra and remap counts differ
+  by about a factor 2. Fix: add `--countReadPairs` to the paired rules (singletons stay 1 each), note it in the
+  CHANGELOG, test on one finished sample, then rerun only the featureCounts and combine rules of finished projects
+  (`--forcerun`; the BAMs are kept) and export the releases again. Not during a running study: one unit per study.
 - **Fractional counting of overlapping terms.** All featureCounts rules use `-O --fraction -M --fraction`. For the
   term counts (`<omic>.mantis.<db>.counts.tsv`, per contig, per MAG, also in `remap`) this splits a read over all
   terms of one database on the same gene: a read on a gene with two Pfam domains gives 0.5 to each, a gene with one
