@@ -13,6 +13,7 @@ workflow (`install/Snakefile`) downloads and prepares them; some are downloaded 
 | taxonomy | mOTUs database | install workflow / first use | `motus` |
 | contig taxonomy (`imp3 contigtax`) | MMseqs2 database with taxonomy (GTDB from `mmseqs databases GTDB`) | install workflow (`mmseqs2`) or by hand | `contigtax_db` in `imp3.yaml` |
 | binning | CheckM2 database | main workflow on first use (`get_checkm2_db`) | – |
+| binning (`binning.mge: genomad`) | geNomad database (`genomad/genomad_db`), CheckV database (`checkv/checkv-db` → `checkv-db-v*`) | install workflow (`mge: {}`) | `binning.genomad.db`, `binning.checkv.db` |
 | binning / taxonomy | GTDB-Tk reference data | install workflow (`gtdbtk`) | – |
 
 ## Space and memory (approximate)
@@ -23,6 +24,7 @@ workflow (`install/Snakefile`) downloads and prepares them; some are downloaded 
 | Kraken2 standard / NCBI nt | 50 GB – 500 GB | up to ~450 GB (or use memory mapping) |
 | GTDB-Tk | ~100 GB | ~100 GB (pplacer) |
 | Mantis (all references) | ~100–200 GB | moderate |
+| geNomad + CheckV | a few GB each | geNomad: less with more `binning.genomad.splits` |
 
 Choose small databases for a first test; the test run works with MiniKraken2.
 

@@ -8,8 +8,8 @@ def set_runtime_cb(wildcards, attempt):
 
 rule concoct:
     input:
-        assembly="Assembly/%s.assembly.merged.fa" % ASS,
-        depth="Stats/mg/%s.assembly.contig_depth.txt" % ASS
+        assembly=BIN_ASSEMBLY,
+        depth=BIN_DEPTH
     output:
         out_dir = directory("Binning/CONCOCT"),
         s2b = "Binning/CONCOCT/contig2bin.tsv",

@@ -84,6 +84,9 @@ or `T`.
 | `binning.DAS_Tool.score_threshhold` | 0.6 | DAS Tool score |
 | `binning.MetaWrap.min_completeness`, `max_contamination` | 60, 10 | MetaWrap refinement |
 | `binning.binny.*` | | binny settings |
+| `binning.mge` | `none` | `genomad`: virus and plasmid contigs (geNomad, CheckV) become bins of their own and are left out of the binners' input ([Binning](steps/binning.md#mobile-genetic-elements-as-bins-of-their-own-binningmge-genomad)) |
+| `binning.genomad.db`, `splits`, `conservative`, `min_length` | `genomad/genomad_db`, 8, false, 1000 | geNomad database (relative to `db_path`), MMseqs2 search chunks, `--conservative`, minimum MGE contig length |
+| `binning.checkv.run`, `db` | true, `checkv/checkv-db` | CheckV on the virus sequences, database (relative to `db_path`) |
 
 ## Proteomics (optional)
 

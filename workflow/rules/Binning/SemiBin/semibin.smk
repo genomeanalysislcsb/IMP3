@@ -2,7 +2,7 @@ import math
 
 rule semibin:
     input:
-        assembly = "Assembly/%s.assembly.merged.fa" % ASS,
+        assembly = BIN_ASSEMBLY,
         mapping = "Assembly/mg.reads.sorted.bam"
     output:
         s2b = "Binning/SemiBin/contig2bin.tsv",

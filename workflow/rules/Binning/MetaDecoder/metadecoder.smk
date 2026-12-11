@@ -1,6 +1,6 @@
 rule metadecoder:
     input:
-        assembly = "Assembly/%s.assembly.merged.fa" % ASS,
+        assembly = BIN_ASSEMBLY,
         bam = "Assembly/mg.reads.sorted.bam"
     output:
         out_dir = directory("Binning/MetaDecoder"),

@@ -12,6 +12,12 @@ mw_min_comp = config['binning']['MetaWrap']['min_completeness']
 mw_max_cont = config['binning']['MetaWrap']['max_contamination']
 inputs_binning = ["status/binning_GTDBtk.done","Binning/MetaWrap/bins.stats"]
 
+## Mobile genetic elements (binning: mge): virus and plasmid contigs as bins of their own, before the binners
+if BIN_MGE != 'none':
+    include:
+        '../../../Binning/MGE/mge.smk'
+    inputs_binning += ["Binning/all_bins.contigs.tsv", "Stats/mge_bins.tsv"]
+
 ## CONCOCT
 if "CONCOCT" in BIN_STEPS:
     inputs_binning.append("Binning/CONCOCT/contig2bin.tsv")

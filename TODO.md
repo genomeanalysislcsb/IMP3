@@ -30,14 +30,10 @@ missing; remove it when it is done (the commit says so).
 ## Binning
 
 - **Mobile genetic elements out of the MAGs** (branch `mge-binning`, decided 2026-12-11; merge after the Expobiome
-  rerun). [geNomad](https://github.com/apcamargo/genomad) (+ [CheckV](https://bitbucket.org/berkeleylab/checkv) for
-  the viruses) on the assembly before binning. Virus and plasmid contigs are taken out of the binners' input and
-  reported as bins of their own: one per virus contig (CheckV completeness / quality) and one per plasmid contig, with a
-  type column (`MAG`, `virus`, `plasmid`) in `Binning/MetaWrap/bins.contigs` and `Stats/all_bin_stats.tsv`; MAG
-  completeness and contamination then no longer include them. Proviruses inside bacterial contigs stay in their MAG
-  and are flagged with their coordinates. To do: rules, environments (geNomad, CheckV) in the workflow and the image,
-  databases in the installer, docs (binning step, outputs). Used by sRNA-IMP (contig origin of sRNA loci, protospacer
-  search of the crRNAs) and imp-explorer (virus / plasmid bins next to the MAGs).
+  rerun). Implemented as `binning.mge: genomad` (geNomad + CheckV; rules `Binning/MGE/mge.smk`, databases via `mge` in
+  the installer). Open: test on an Expobiome sample (BHC01) and a full run; geNomad and CheckV in the Apptainer image;
+  type column in `Stats/all_bin_stats.tsv` and the summary report; per-MAG provirus counts in the bin stats; MGE bins
+  in imp-explorer and sRNA-IMP (contig origin of sRNA loci, protospacers).
 - **Eukaryotic contigs** the same way, after the MGE step (e.g. Tiara or Whokaryote; EukDetect was removed, see
   above).
 

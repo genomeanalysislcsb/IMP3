@@ -12,8 +12,8 @@ config["binning"]["binny"]["snakemake_env"] = os.path.join(ROOTDIR, "conda/snake
 config["binning"]["binny"]["prokka_env"] = os.path.join(ROOTDIR, "workflow/envs/IMP_annotation.yaml")
 config["binning"]["binny"]["mantis_env"] = os.path.join(ROOTDIR, "workflow/envs/IMP_mantis.yaml")
 config["binning"]["binny"]["outputdir"] = os.path.join( "Binning/binny")
-config["binning"]["binny"]["raws"] = {"assembly": f"Assembly/{ASS}.assembly.merged.fa",
-                                      "contig_depth": f"Stats/mg/{ASS}.assembly.contig_depth.txt"}
+config["binning"]["binny"]["raws"] = {"assembly": BIN_ASSEMBLY,
+                                      "contig_depth": BIN_DEPTH}
 
 # Get conda env dir
 config["binning"]["binny"]["conda_source"] = workflow.conda_prefix if workflow.conda_prefix else srcdir("../conda")
@@ -29,7 +29,7 @@ BINNY_IMPOSSIBLE = False
 
 checkpoint binny_check_assembly:
     input:
-        assembly = "Assembly/%s.assembly.merged.fa" % ASS,
+        assembly = BIN_ASSEMBLY,
     output:
         status_check = 'status/binning_binny_assembly.checked'
     resources:
@@ -110,9 +110,9 @@ use rule mantis_checkm_marker_sets from binny_workflow as binny_mantis_checkm_ma
 use rule binny from binny_workflow as binny_binny with:
     input:
         status_check = 'status/binning_binny_assembly.checked',
-        mgdepth = 'Stats/mg/%s.assembly.contig_depth.txt' % ASS,
+        mgdepth = BIN_DEPTH,
         raw_gff = "Analysis/annotation/bakta/annotation.filt.gff",
-        assembly = "Assembly/%s.assembly.merged.fa" % ASS,
+        assembly = BIN_ASSEMBLY,
         hmm_markers = "Binning/tmp/consensus_annotation.tsv",
         tmp_dir = "Binning/tmp"
     output:

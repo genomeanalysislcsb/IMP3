@@ -6,6 +6,12 @@ IMP3 is the successor of IMP (Narayanasamy et al., *Genome Biol* 2016;17:260). C
 
 ## unreleased (3.1.0)
 
+- **Mobile genetic elements as bins of their own** (`binning.mge: genomad`, default `none`): geNomad calls virus and
+  plasmid contigs before binning and CheckV rates the viruses; whole virus and plasmid contigs become bins `virus.N` /
+  `plasmid.N` (`Binning/MGE/`) and are left out of the assembly and depth table the binners read, so they no longer end
+  up in MAGs. Proviruses stay in their host contig and are listed per MAG. New: `Binning/all_bins.contigs.tsv` (MAG
+  and MGE bins with a type column), `Stats/mge_bins.tsv`; environments IMP_genomad, IMP_checkv; databases through `mge`
+  in `config.install.yaml`.
 - **Kraken2 on large read libraries** (`kraken_reads`): the per-read output goes straight into gzip instead of an
   uncompressed file in the shadow folder (tens of GB for a large metaT library, held in memory with the default
   `tmp_root` /dev/shm), and the memory grows by `kraken.retry_mem_step` (default 0.5 of the first request) per retry.

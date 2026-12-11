@@ -254,6 +254,29 @@ properties:
     properties:
       binners:
         type: string
+      mge:
+        type: string
+        enum: ["none", "genomad"]
+      genomad:
+        type: object
+        properties:
+          db:
+            type: string
+          splits:
+            type: integer
+            minimum: 1
+          conservative:
+            type: boolean
+          min_length:
+            type: integer
+            minimum: 0
+      checkv:
+        type: object
+        properties:
+          run:
+            type: boolean
+          db:
+            type: string
       MetaBAT:
         type: object
         properties:

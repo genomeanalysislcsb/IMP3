@@ -1,0 +1,9 @@
+name: IMP_genomad
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  # geNomad 1.8 or later reads the current database (genomad download-database fetches the one matching the
+  # installed version); also used for the python helper of the MGE rules
+  - genomad>=1.8,<2

@@ -230,6 +230,25 @@ if len(BIN_STEPS) > 6:
 # If neither MG nor MGaln is set, set BIN_STEPS to ['MetaBAT']
 if not MG and not MGaln:
     BIN_STEPS = ['MetaBAT']
+# Mobile genetic elements before binning (binning: mge): 'genomad' calls virus and plasmid contigs with geNomad (and
+# rates the viruses with CheckV); they become bins of their own (virus.N, plasmid.N) and the binners get the
+# assembly and the depth table without them. 'none' (default) bins the whole assembly as before. Proviruses stay in
+# the assembly (they are part of a host contig) and are reported per MAG. Needs the metaG depth table, so a metaT-only
+# run always uses 'none'
+BIN_MGE = str(config['binning'].get('mge', 'none') or 'none').lower()
+if BIN_MGE not in ['none', 'genomad']:
+    raise Exception("binning: mge: %s is not supported; use none or genomad" % BIN_MGE)
+if BIN_MGE != 'none' and not MG and not MGaln:
+    print("binning: mge: %s needs metaG data; binning the whole metaT assembly" % BIN_MGE)
+    BIN_MGE = 'none'
+# what the binners read: the assembly (and its stem, which COMEBin's length filter extends) and the contig depth
+if BIN_MGE == 'none':
+    BIN_ASS_STEM = f"Assembly/{ASS}.assembly.merged"
+    BIN_DEPTH = f"Stats/mg/{ASS}.assembly.contig_depth.txt"
+else:
+    BIN_ASS_STEM = f"Binning/input/{ASS}.binning"
+    BIN_DEPTH = f"Binning/input/{ASS}.binning.contig_depth.txt"
+BIN_ASSEMBLY = BIN_ASS_STEM + ".fa"
 # Importing summary_steps from the configuration file and splitting them
 SUM_STEPS = config['summary_steps'].split()
 

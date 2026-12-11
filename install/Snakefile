@@ -84,6 +84,12 @@ if "mmseqs2" in config:
         "rules/mmseqs2.smk"
     TARGETS += expand("mmseqs2/{name}/SOURCE", name=config["mmseqs2"].keys())
 
+# binning, mobile genetic elements (binning: mge: genomad): geNomad and CheckV databases
+if "mge" in config:
+    include:
+        "rules/mge.smk"
+    TARGETS += ["genomad/SOURCE", "checkv/SOURCE"]
+
 # taxonomy, Kraken2 databases
 if "kraken2" in config:
     include:

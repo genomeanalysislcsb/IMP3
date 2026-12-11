@@ -223,6 +223,10 @@ binning:
   # Options: COMEBin CONCOCT binny MetaBAT MetaDecoder SemiBin
   # NOTE: IMP supports a maximum of six binners only atm.
   binners: "COMEBin CONCOCT binny MetaBAT MetaDecoder SemiBin"
+  # Mobile genetic elements before binning: none (default, the whole assembly is binned) or genomad: geNomad virus
+  # and plasmid contigs (CheckV-rated) become bins of their own (Binning/MGE) and are left out of the binners' input;
+  # proviruses stay in their contig and are listed per MAG. Needs the databases of 'mge' in config.install.yaml
+  mge: "none"
   comebin:
     cutoff: 1000
   binny:
@@ -268,6 +272,19 @@ binning:
   MetaWrap:
     min_completeness: 60
     max_contamination: 10
+  genomad:
+    # relative to db_path
+    db: "genomad/genomad_db"
+    # the MMseqs2 marker search in this many chunks (less memory)
+    splits: 8
+    # geNomad --conservative: stricter score and marker filters
+    conservative: false
+    # shorter MGE contigs stay with the binners (below every binner's cutoff)
+    min_length: 1000
+  checkv:
+    run: true
+    # relative to db_path
+    db: "checkv/checkv-db"
 kraken:
   confidence: 0.5
   krakendb: k2_core_nt_20250609  ### USER_INPUT ####

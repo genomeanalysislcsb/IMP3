@@ -1,0 +1,7 @@
+name: IMP_checkv
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - checkv>=1.0.3,<2

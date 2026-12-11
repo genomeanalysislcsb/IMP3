@@ -1,7 +1,7 @@
 rule metabat:
     input:
-        assembly = "Assembly/%s.assembly.merged.fa" % ASS,
-        depth = "Stats/mg/%s.assembly.contig_depth.txt" % ASS
+        assembly = BIN_ASSEMBLY,
+        depth = BIN_DEPTH
     output:
         s2b = "Binning/MetaBAT/contig2bin.tsv",
         out_dir = directory("Binning/MetaBAT"),

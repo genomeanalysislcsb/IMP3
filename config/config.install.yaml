@@ -51,6 +51,11 @@ deacon:
 #     database: "GTDB"
 
 ##################################################
+# Mobile genetic elements before binning (binning: mge: genomad): geNomad database (genomad/genomad_db) and CheckV
+# database (checkv/checkv-db), each the current release of the installed tool. Uncomment to install:
+# mge: {}
+
+##################################################
 # Kraken2 databases for tax. analysis
 ##################################################
 # NOTE: A kraken2 databases has to have the following files: taxo.k2d, opts.k2d, hash.k2d

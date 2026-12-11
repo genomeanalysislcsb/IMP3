@@ -35,6 +35,10 @@ read pairs.
 | `Analysis/taxonomy/mOTUs/{omic}.mOTU.{counts,rel_abun}.tsv` | mOTUs profiles |
 | `Analysis/taxonomy/mmseqs2/{ass}.mmseqs2.contig.*` | contig taxonomy with MMseqs2 + GTDB (`imp3 contigtax`, after the run; see [Taxonomy](steps/taxonomy.md#contig-taxonomy-with-mmseqs2-imp3-contigtax)) |
 | `Binning/MetaWrap/bins.contigs` | contig → final bin |
+| `Binning/all_bins.contigs.tsv` | contig → bin for MAGs and MGE bins, with type `MAG` / `virus` / `plasmid` (`binning.mge: genomad`) |
+| `Binning/MGE/mge_contigs.tsv`, `virus.fa`, `plasmid.fa` | virus and plasmid contigs taken out before binning: geNomad scores, taxonomy, conjugation / AMR genes, CheckV quality (`binning.mge: genomad`) |
+| `Binning/MGE/proviruses.tsv`, `mag_proviruses.tsv` | proviruses inside host contigs, with the MAG of their contig |
+| `Stats/mge_bins.tsv` | number and size of MAG, virus, plasmid bins, CheckV quality classes, proviruses |
 
 For a whole study, [IMP explorer](https://genomeanalysislcsb.github.io/imp-explorer/) collects these tables from all
 samples into one release and an interactive app.

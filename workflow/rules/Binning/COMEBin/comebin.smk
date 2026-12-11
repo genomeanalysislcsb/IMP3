@@ -62,13 +62,13 @@ def set_runtime_cb(wildcards, attempt):
 rule comebin_train:
     input:
         comebin_ready_check = os.path.join(ROOTDIR, 'submodules/comebin.ready'),
-        assembly = "Assembly/%s.assembly.merged.fa" % ASS,
+        assembly = BIN_ASSEMBLY,
         mapping = "Assembly/mg.reads.sorted.bam"
     output:
         out_dir = directory("Binning/COMEBin"),
-        filt_ass = temp(f'Assembly/{ASS}.assembly.merged_{config["binning"]["comebin"]["cutoff"]}.fa'),
-        filt_ass_lst = temp(f'Assembly/contig_length_filter1000.txt'),
-        filt_ass_len = temp(f'Assembly/{ASS}.assembly.merged_{config["binning"]["comebin"]["cutoff"]}.fa_lengths.txt'),
+        filt_ass = temp(f'{BIN_ASS_STEM}_{config["binning"]["comebin"]["cutoff"]}.fa'),
+        filt_ass_lst = temp(f'{os.path.dirname(BIN_ASS_STEM)}/contig_length_filter1000.txt'),
+        filt_ass_len = temp(f'{BIN_ASS_STEM}_{config["binning"]["comebin"]["cutoff"]}.fa_lengths.txt'),
         tmp_align_dir = temp(directory('Binning/COMEBin/bam')),
         tmp_feature_dir = temp(directory('Binning/COMEBin/data_augmentation')),
         tmp_res_dir = temp(directory('Binning/COMEBin/comebin_res')),
@@ -161,16 +161,16 @@ rule comebin_bin:
     input:
         comebin_ready_check = os.path.join(ROOTDIR, 'submodules/comebin.ready'),
         out_dir = 'Binning/COMEBin',
-        filt_ass = f'Assembly/{ASS}.assembly.merged_{config["binning"]["comebin"]["cutoff"]}.fa',
-        filt_ass_lst = f'Assembly/contig_length_filter1000.txt',
-        filt_ass_len = f'Assembly/{ASS}.assembly.merged_{config["binning"]["comebin"]["cutoff"]}.fa_lengths.txt',
+        filt_ass = f'{BIN_ASS_STEM}_{config["binning"]["comebin"]["cutoff"]}.fa',
+        filt_ass_lst = f'{os.path.dirname(BIN_ASS_STEM)}/contig_length_filter1000.txt',
+        filt_ass_len = f'{BIN_ASS_STEM}_{config["binning"]["comebin"]["cutoff"]}.fa_lengths.txt',
         tmp_feature_dir = 'Binning/COMEBin/data_augmentation',
         tmp_res_dir = 'Binning/COMEBin/comebin_res',
         embeddings = 'Binning/COMEBin/comebin_res/embeddings.tsv',
     output:
         s2b = "Binning/COMEBin/contig2bin.tsv",
         out_bin_dir = directory("Binning/COMEBin/bins"),
-        seed_file = temp(f'Assembly/{ASS}.assembly.merged_{config["binning"]["comebin"]["cutoff"]}.fa.bacar_marker.2quarter_lencutoff_1001.seed'),
+        seed_file = temp(f'{BIN_ASS_STEM}_{config["binning"]["comebin"]["cutoff"]}.fa.bacar_marker.2quarter_lencutoff_1001.seed'),
     params:
         abs_out_dir = OUTPUTDIR,
         impossible_check = f'{OUTPUTDIR}/status/binning_comebin.impossible'
