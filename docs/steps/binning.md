@@ -25,3 +25,8 @@ flowchart LR
 The final bins are in `Binning/MetaWrap/` (`bins/`, `bins.contigs` = contig → bin), all per-bin results in
 `Binning/per_bin_results.tar.gz`, and one table of all bins (completeness, contamination, N50, size, GC, GTDB
 classification, closest reference) in `Stats/all_bin_stats.tsv` and `Stats/mgmt/mgmt.bins.tsv`.
+
+!!! note "Planned: mobile genetic elements as bins of their own"
+    Virus and plasmid contigs (geNomad, CheckV) will be taken out of the binners' input and reported as bins of their
+    own (type `virus` / `plasmid`), proviruses flagged inside their MAG; eukaryotic contigs later the same way.
+    Branch `mge-binning`; see `TODO.md`.

@@ -27,6 +27,20 @@ missing; remove it when it is done (the commit says so).
   Options: metaSPAdes hybrid again, or Flye (already in `IMP_assembly.yaml`) followed by the short-read polishing
   and merging of the current workflow.
 
+## Binning
+
+- **Mobile genetic elements out of the MAGs** (branch `mge-binning`, decided 2026-12-11; merge after the Expobiome
+  rerun). [geNomad](https://github.com/apcamargo/genomad) (+ [CheckV](https://bitbucket.org/berkeleylab/checkv) for
+  the viruses) on the assembly before binning. Virus and plasmid contigs are taken out of the binners' input and
+  reported as bins of their own: one per virus contig (CheckV completeness / quality) and one per plasmid contig, with a
+  type column (`MAG`, `virus`, `plasmid`) in `Binning/MetaWrap/bins.contigs` and `Stats/all_bin_stats.tsv`; MAG
+  completeness and contamination then no longer include them. Proviruses inside bacterial contigs stay in their MAG
+  and are flagged with their coordinates. To do: rules, environments (geNomad, CheckV) in the workflow and the image,
+  databases in the installer, docs (binning step, outputs). Used by sRNA-IMP (contig origin of sRNA loci, protospacer
+  search of the crRNAs) and imp-explorer (virus / plasmid bins next to the MAGs).
+- **Eukaryotic contigs** the same way, after the MGE step (e.g. Tiara or Whokaryote; EukDetect was removed, see
+  above).
+
 ## Analysis
 
 - **featureCounts: count fragments, not mates** (after the Expobiome rerun). The paired count rules in
@@ -43,6 +57,17 @@ missing; remove it when it is done (the commit says so).
   term counts (each term gets the whole read; multi-mapping stays fractional), keep `-O --fraction` for the gene
   counts. Left as is in 3.1.0 (the duplicate Pfam name / accession terms that made it visible are merged since
   then); decide before the next comparison of term counts across runs.
+- **metaT non-coding module** (branch `metat-ncrna`, decided 2026-12-11; motivated by Papenfort, Bacterial small
+  regulatory RNAs, *Nat. Rev. Microbiol.* 25:24–37, 2027, doi:10.1038/s41579-026-01353-4), three parts:
+  1. *Transcribed non-coding regions*: stranded metaT coverage outside CDS / tRNA / rRNA on the sense strand —
+     intergenic, 5′ UTR, 3′ UTR — and antisense to genes, as candidate ncRNA loci with Rfam (cmscan), intrinsic
+     terminator and U-tail; the same locus rules as sRNA-IMP (`srna_loci.py`: context classes, stem-loop scan at
+     ≤ −8 kcal/mol, chaperones of the bin), so both tools agree.
+  2. *Transcription units / operons*: gene order and strand plus continuous metaT coverage across the gaps between
+     genes; gives transcript and UTR boundaries for part 1 and tells 3′ UTR-derived sRNAs from mRNA 3′ ends.
+  3. *Biosynthetic gene clusters* with [GECCO](https://github.com/zellerlab/GECCO) (first choice: light, Python;
+     antiSMASH heavier, an old `antiSMASH6` branch exists), with metaG and metaT counts per cluster; the per-cluster
+     GenBank files feed imp-explorer's gene cluster families (IGUA).
 - **imp-explorer and Pfam accessions.** Since 3.1.0 the Pfam term counts use accessions only (`PF00483`, no names);
   check that imp-explorer's Pfam layers and term names read them (and old releases with names).
 

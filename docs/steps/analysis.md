@@ -35,6 +35,14 @@ counted fractionally:
 
 Coverage per gene and per contig (mosdepth, hts-nim-tools, BEDTools) goes to `Stats/{mg,mt}/`.
 
+## Planned: non-coding transcripts, operons and gene clusters from metaT
+
+A module on the metatranscriptome will report transcribed non-coding regions (intergenic, 5′ / 3′ UTR, antisense; with
+Rfam, terminator and U-tail, using the same locus rules as sRNA-IMP), transcription units / operons from continuous
+metaT coverage, and biosynthetic gene clusters ([GECCO](https://github.com/zellerlab/GECCO)) with their metaG / metaT
+counts (background: Papenfort, *Nat. Rev. Microbiol.* 25:24–37, 2027,
+[doi:10.1038/s41579-026-01353-4](https://doi.org/10.1038/s41579-026-01353-4)). Branch `metat-ncrna`; see `TODO.md`.
+
 ## Variants
 
 `bcftools mpileup | bcftools call` on the metaG and metaT alignments: `Analysis/snps/{mg,mt}.variants.samtools.vcf.gz`.
