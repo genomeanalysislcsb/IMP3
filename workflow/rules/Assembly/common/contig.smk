@@ -6,7 +6,8 @@ rule tar_assembly_intermediary:
     output:
         "Assembly/intermediary.tar.gz"
     threads:
-        getThreads(128, bigmem=False, high_mem_cluster=False)
+        # pigz: little gain beyond ~24 threads; a whole-node request (128) can wait a day for a slot
+        getThreads(24, bigmem=False, high_mem_cluster=False)
     resources:
         runtime = SHORTISH_RUNTIME,
         mem_mb = MAIN_MEMCORE_MB
