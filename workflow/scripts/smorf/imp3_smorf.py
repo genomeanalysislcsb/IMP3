@@ -26,7 +26,8 @@ Then
   overlaps              IMP3 features overlapping a smORF (other than the smORF itself), e.g. riboswitch leaders
   metaP status          predicted -> validated with >= min_unique_peptides identified peptides found in the smORF and
                         in no protein > max_aa aa (IMP3 proteins, human, contaminants); I = L
-  read support          featureCounts on the IMP3 BAMs (as IMP3's gene counts: -O --fraction -M --fraction, -s 0)
+  read support          featureCounts on the IMP3 BAMs (as IMP3's gene counts: -O --fraction -M --fraction, -s 0; paired
+                        BAMs with -p --countReadPairs: a pair counts once)
 Outputs (in <sample>/Analysis/smORF/): <sample>.smorf.{faa,fna,gff}, <sample>.smorf_table.tsv,
 <sample>.smorf_stats.tsv, <sample>.smorf.provenance.json, read counts; the IMP3 GFF with the smORFs as
 <sample>/Analysis/annotation/annotation_CDS_RNA_hmms_smORF.gff.gz (the IMP3 GFF itself is not changed).
@@ -798,7 +799,7 @@ def read_support(S, smorfs, bams, out, threads, min_reads, stats):
         pe = subprocess.run("samtools view -f 1 %s 2> /dev/null | head -n 1 | wc -l" % bam, shell=True,
                             stdout=subprocess.PIPE, universal_newlines=True).stdout.strip() not in ("", "0")
         res = os.path.join(out, "%s.smorf.%s.counts.tsv" % (S.name, o))
-        cmd = ["featureCounts"] + (["-p"] if pe else []) + ["-O", "--fraction", "-M", "--fraction", "-s", "0", "-F",
+        cmd = ["featureCounts"] + (["-p", "--countReadPairs"] if pe else []) + ["-O", "--fraction", "-M", "--fraction", "-s", "0", "-F",
                "SAF", "-a", saf, "-T", str(threads), "--tmpDir", tmp, "-o", res, bam]
         with open(os.path.join(tmp, "fc.%s.log" % o), "w") as lf:
             subprocess.run(cmd, stdout=lf, stderr=subprocess.STDOUT, check=True)
