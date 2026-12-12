@@ -283,13 +283,13 @@ if MG:
         shell:
             """
             echo "Starting the compression process for GRiD and/or GTDBtk results." >> {log}
-            if find {input.dir} -type d \( -name grid -o -name GTDB \) -print -quit | grep -q .; then
+            if find {input.dir} -type d \( -name grid -o -name GTDB \) -prune -print -quit | grep -q .; then
                 echo "Found grid and/or GTDB directories to compress." >> {log}
                 # Use find to list directories and tar them safely, handling spaces and special characters
-                find {input.dir} -type d \( -name grid -o -name GTDB \) -print0 | tar --use-compress-program=pigz -cvf {output} --null -T - >> {log} 2>&1
+                find {input.dir} -type d \( -name grid -o -name GTDB \) -prune -print0 | tar --use-compress-program=pigz -cvf {output} --null -T - >> {log} 2>&1
                 if [ $? -eq 0 ]; then
                     echo "Compression successful. Now removing the original grid and/or GTDB directories." >> {log}
-                    find {input.dir} -type d \( -name grid -o -name GTDB \) -exec rm -r "{{}}" + >> {log} 2>&1
+                    find {input.dir} -type d \( -name grid -o -name GTDB \) -prune -exec rm -r "{{}}" + >> {log} 2>&1
                     echo "Original directories removed successfully." >> {log}
                 else
                     echo "Error during compression. Check the logs for details." >> {log}
@@ -328,7 +328,7 @@ else:
                 tar --use-compress-program=pigz -cvf {output.bin_res_arc} {input.bins_dir}/*/GTDB >> {log} 2>&1
                 if [ $? -eq 0 ]; then
                     echo "Compression successful. Now removing the original GTDB directories." >> {log}
-                    find {input.bins_dir} -type d -name GTDB -exec rm -r {{}} + >> {log} 2>&1
+                    find {input.bins_dir} -type d -name GTDB -prune -exec rm -r {{}} + >> {log} 2>&1
                     echo "Original GTDB directories removed successfully." >> {log}
                 else
                     echo "Error during compression. Check the logs for details." >> {log}
