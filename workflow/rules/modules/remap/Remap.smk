@@ -56,7 +56,7 @@ def remap_stranding(wildcards):
 
 
 def remap_fc_flags(wildcards):
-    return "-p -O --fraction -M --fraction" if remap_paired(wildcards) else "-O --fraction -M --fraction"
+    return "-p --countReadPairs -O --fraction -M --fraction" if remap_paired(wildcards) else "-O --fraction -M --fraction"
 
 
 REMAP_PFAM_HMM = (config.get("annotation_terms", {}) or {}).get("pfam_hmm", "") or \

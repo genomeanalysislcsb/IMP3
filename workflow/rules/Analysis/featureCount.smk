@@ -29,7 +29,7 @@ rule feature_count_hmmer_paired:
     params:
         stranding = strand_param,
         db = lambda wildcards: wildcards.db,
-        flags = "-p -O --fraction -M --fraction",
+        flags = "-p --countReadPairs -O --fraction -M --fraction",
         feature = "CDS",
         read_type = "paired",
         feature_sum = "total",
@@ -92,7 +92,7 @@ use rule feature_count_hmmer_paired as feature_count_hmmer_paired_per_contig wit
     params:
         stranding = strand_param,
         db = lambda wildcards: wildcards.db,
-        flags = "-p -f -O --fraction -M --fraction",
+        flags = "-p --countReadPairs -f -O --fraction -M --fraction",
         feature = "CDS",
         read_type = "paired",
         feature_sum = "per_contig",
@@ -203,7 +203,7 @@ use rule feature_count_hmmer_paired as feature_count_mantis_paired with:
     params:
         stranding = strand_param,
         db = lambda wildcards: wildcards.db,
-        flags = "-p -O --fraction -M --fraction",
+        flags = "-p --countReadPairs -O --fraction -M --fraction",
         feature = "CDS",
         read_type = "paired",
         feature_sum = "total",
@@ -244,7 +244,7 @@ use rule feature_count_hmmer_paired as feature_count_mantis_paired_per_contig wi
     params:
         stranding = strand_param,
         db = lambda wildcards: wildcards.db,
-        flags = "-p -f -O --fraction -M --fraction",
+        flags = "-p --countReadPairs -f -O --fraction -M --fraction",
         feature = "CDS",
         read_type = "paired",
         feature_sum = "per_contig",
@@ -324,7 +324,7 @@ use rule feature_count_hmmer_paired as feature_count_gene_paired with:
     params:
         stranding = strand_param,
         db = lambda wildcards: wildcards.db,
-        flags = "-p -O --fraction -M --fraction",
+        flags = "-p --countReadPairs -O --fraction -M --fraction",
         feature = lambda wildcards: wildcards.feature,
         read_type = "paired",
         feature_sum = "total",
@@ -367,7 +367,7 @@ use rule feature_count_hmmer_paired as feature_count_gene_paired_per_contig with
     params:
         stranding = strand_param,
         db = lambda wildcards: wildcards.db,
-        flags = "-p -f -O --fraction -M --fraction",
+        flags = "-p --countReadPairs -f -O --fraction -M --fraction",
         feature = lambda wildcards: wildcards.feature,
         read_type = "paired",
         feature_sum = "per_contig",
