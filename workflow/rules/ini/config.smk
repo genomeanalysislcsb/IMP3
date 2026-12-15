@@ -141,7 +141,8 @@ elif CONTIGS and MT:
 
 # settings
 # Importing steps from the configuration file and sorting them
-IMP_STEPS = sorted(config['steps'].split())
+# the summary (Stats/all_stats.tsv, .Rdata, all_bin_stats.tsv) is part of every run
+IMP_STEPS = sorted(set(config['steps'].split()) | {'summary'})
 # Importing preprocessing_filtering from the configuration file
 PREPROCESSING_FILTERING = config['preprocessing_filtering']
 FILTER_STEPS = config['filtering']['filter'].split()
@@ -232,6 +233,8 @@ if not MG and not MGaln:
     BIN_STEPS = ['MetaBAT']
 # Importing summary_steps from the configuration file and splitting them
 SUM_STEPS = config['summary_steps'].split()
+if 'stats' not in SUM_STEPS:
+    SUM_STEPS.append('stats')
 
 # hardware parameters
 # Defining dictionaries for byte conversion

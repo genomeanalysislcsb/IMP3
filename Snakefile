@@ -262,7 +262,6 @@ rule compress_dirs:
     input:
         'status/workflow.done',
         'Stats/all_stats.tsv' if 'summary' in IMP_STEPS else [],
-        'Stats/all_stats.Rdata' if 'summary' in IMP_STEPS else [],
         'Stats/all_bin_stats.tsv' if 'binning' in IMP_STEPS else [],
         'Assembly/intermediary.tar.gz' if 'assembly' in IMP_STEPS else [],
         [f for t in TYPES for f in expand('Preprocessing/{type}.{read}.preprocessed.fq.gz', type=t,

@@ -2,8 +2,7 @@ import math
 
 localrules: ALL_stats
 
-gathered = [report("Stats/all_stats.tsv",category="Stats"),
-            "Stats/all_stats.Rdata"]
+gathered = [report("Stats/all_stats.tsv",category="Stats")]
             
 if "binning" in IMP_STEPS:
     gathered.append(report("Stats/all_bin_stats.tsv",category="Binning"))
@@ -15,6 +14,9 @@ bracken_levels_cfg = config['bracken']['levels'].split()
 
 def check_step(step):
     return step in IMP_STEPS
+
+
+HAS_ASM = check_step("assembly") or bool(CONTIGS)
 
 # Define helper functions for conditional inputs
 def get_annotation_files(wildcards):
@@ -41,40 +43,40 @@ rule gather_stats:
         
         # Statistics and Reports
         stats_files = expand("Stats/{type}/{type}.read_stats.tsv", type=TYPES),
-        krak_reps = expand("Analysis/taxonomy/kraken/{type}.kraken.report", type=TYPES),
+        krak_reps = expand("Analysis/taxonomy/kraken/{type}.kraken.report", type=TYPES) if check_step("taxonomy") else [],
         bracken = expand("Analysis/taxonomy/bracken/{type}/{level}.bracken", type=TYPES, level=bracken_levels_cfg) if check_step("taxonomy") and MG else [],
         motus_counts = expand("Analysis/taxonomy/mOTUs/{type}.mOTU.counts.tsv", type=TYPES) if check_step("taxonomy") else [],
         
         # Annotation Files
-        annotation_files = get_annotation_files,
+        annotation_files = get_annotation_files if check_step("analysis") else [],
 
         # Assembly Stats
-        assembly_contig_flagstat = expand("Stats/{type}/{ass}.assembly.contig_flagstat.txt", type=TYPES, ass=ASS),
-        assembly_length = expand("Stats/{ass}/{ass}.assembly.length.txt", ass=ASS),
-        assembly_gc_content = expand("Stats/{ass}/{ass}.assembly.gc_content.txt", ass=ASS),
-        assembly_contig_depth = expand("Stats/{type}/{ass}.assembly.contig_depth.txt", type=TYPES, ass=ASS),
-        assembly_breadth_thresholds = expand("Stats/{type}/{ass}.assembly.thresholds.bed.gz", type=TYPES, ass=ASS),
+        # runs without an assembly of their own (e.g. preprocessing taxonomy remap) have no assembly / gene stats
+        assembly_contig_flagstat = expand("Stats/{type}/{ass}.assembly.contig_flagstat.txt", type=TYPES, ass=ASS) if HAS_ASM else [],
+        assembly_length = expand("Stats/{ass}/{ass}.assembly.length.txt", ass=ASS) if HAS_ASM else [],
+        assembly_gc_content = expand("Stats/{ass}/{ass}.assembly.gc_content.txt", ass=ASS) if HAS_ASM else [],
+        assembly_contig_depth = expand("Stats/{type}/{ass}.assembly.contig_depth.txt", type=TYPES, ass=ASS) if HAS_ASM else [],
+        assembly_breadth_thresholds = expand("Stats/{type}/{ass}.assembly.thresholds.bed.gz", type=TYPES, ass=ASS) if HAS_ASM else [],
         
         # Kraken Assembly Parsed
-        kraken_assembly_parsed = expand("Analysis/taxonomy/kraken/{ass}.kraken.contig.unfiltered.report", ass=ASS),
+        kraken_assembly_parsed = expand("Analysis/taxonomy/kraken/{ass}.kraken.contig.unfiltered.report", ass=ASS) if HAS_ASM and check_step("taxonomy") else [],
         
         # Annotation GFF Files
-        gene_gff_mantis = "Analysis/annotation/annotation_CDS_RNA_hmms.gff",
-        gene_gff_filt = "Analysis/annotation/bakta/annotation.filt.gff",
+        gene_gff_mantis = "Analysis/annotation/annotation_CDS_RNA_hmms.gff" if check_step("analysis") else [],
+        gene_gff_filt = "Analysis/annotation/bakta/annotation.filt.gff" if check_step("analysis") else [],
         
         # Gene Length and Depth
-        gene_length = expand("Stats/{type}/{type}.gene.len", type=TYPES),
-        gene_depth = expand("Stats/{type}/{type}.gene_depth.avg", type=TYPES),
+        gene_length = expand("Stats/{type}/{type}.gene.len", type=TYPES) if check_step("analysis") else [],
+        gene_depth = expand("Stats/{type}/{type}.gene_depth.avg", type=TYPES) if check_step("analysis") else [],
         
         # Binning Stats
         binning_stats = expand("Stats/{ass}/{ass}.bins.tsv", ass=ASS) if 'binning' in IMP_STEPS else [],
         binning_contigs = get_binning_contigs if 'binning' in IMP_STEPS else [],
         
         # mOTU Links
-        mOTU_links = "Analysis/taxonomy/mOTU_links/bestPresentHitPhylogeny.tsv"
+        mOTU_links = "Analysis/taxonomy/mOTU_links/bestPresentHitPhylogeny.tsv" if check_step("taxonomy") and check_step("analysis") else []
     output:
         gathered = "Stats/all_stats.tsv",
-        gathered_rdat = "Stats/all_stats.Rdata",
         gathered_bins = "Stats/all_bin_stats.tsv" if 'binning' in IMP_STEPS else [],
     resources:
         runtime = VERY_SHORT_RUNTIME,
@@ -97,7 +99,7 @@ rule gather_stats:
         os.path.join(ENVDIR, "IMP_annotation.yaml")
     shadow: "copy-minimal"
     script:
-        SRCDIR + "/summarize_all_stats.R"
+        SRCDIR + "/summarize_all_stats.py"
          
 rule ALL_stats:
     input:

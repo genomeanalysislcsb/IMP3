@@ -6,6 +6,23 @@ IMP3 is the successor of IMP (Narayanasamy et al., *Genome Biol* 2016;17:260). C
 
 ## unreleased (3.1.0)
 
+- **Summary in every run** (`summary` is added to `steps` when missing, `stats` to `summary_steps`): every sample gets
+  `Stats/all_stats.tsv` and, with binning, `Stats/all_bin_stats.tsv`. `gather_stats` no longer requires
+  assembly, gene and annotation statistics in runs without these steps (e.g. `preprocessing taxonomy remap`).
+- **Summary without R** (workflow/scripts/summarize_all_stats.py replaces summarize_all_stats.R): the same rows, columns
+  and number formatting as before; `Stats/all_stats.Rdata` (an R workspace) is no longer written. Two differences:
+  the total assembly length is written also above 2^31 bases (R wrote NA, integer overflow), and Mantis databases are
+  found by their exact file names `<omic>.mantis.<db>.counts.tsv.summary`.
+- **Remap summary** (`remapping/Stats/remap_stats.tsv`, rule `remap_stats`, workflow/scripts/remap_stats.py): per omic
+  reads, mapped reads and mapped fraction on the other run's assembly (flagstat), reads assigned per feature and per
+  Mantis database, MAGs with reads, reads and share in the other run's MAGs; a separate file next to the run's own
+  `Stats/all_stats.tsv`.
+- **workflow/scripts/posthoc_summary.py**: the summary files of finished samples that ran without them, as a finished
+  run has them (`Stats/all_stats.tsv.gz`, `all_bin_stats.tsv.gz`, `remapping/Stats/remap_stats.tsv.gz`,
+  `status/stats.done`, `summary.done`), read from the gzipped files of the run; `--remove-rdata` removes the old
+  `Stats/all_stats.Rdata`. It also
+  writes the remap per-bin Mantis counts again from per-contig tables that were recounted after the run
+  (`--countReadPairs`).
 - **Per-sample proteomics database without human proteins by default** (`proteomics.extra_proteomes`): the sample
   config template no longer sets the human proteome (GRCh38 + T2T) as an extra proteome, so new projects get only the
   sample's own proteins (+ cRAP); host proteins are added when named in `extra_proteomes`. Existing projects keep their

@@ -7,6 +7,7 @@
 #   remapping/annotation/<omic>.mantis.<db>.counts.tsv             terms of the merged annotation per database
 #   remapping/annotation/per_contig_counts/...                     the same per contig
 #   remapping/annotation/per_bin_counts/<omic>.mantis.<db>.per_bin.counts.tsv   Mantis terms per MAG
+#   remapping/Stats/remap_stats.tsv                                  summary (type, step, number), like Stats/all_stats.tsv
 import glob as _glob
 
 REMAP = config.get("remap", {}) or {}
@@ -361,8 +362,33 @@ if REMAP_BINS:
             "python {params.script} functions --counts {input.counts} --bins {input.bins} --out {output} > {log} 2>&1"
 
 
+rule remap_stats:
+    input:
+        expand("remapping/Stats/{type}/{type}.flagstat.txt", type=TYPES),
+        expand("remapping/Stats/{type}/{type}.bin_abundance.tsv", type=TYPES) if REMAP_BINS else [],
+        expand("remapping/annotation/{type}.ID.{feature}_counts.tsv", type=TYPES, feature=REMAP_FEATURES),
+        expand("remapping/annotation/{type}.mantis.{mdb}.counts.tsv", type=TYPES, mdb=REMAP_MANTIS_DBS)
+    output:
+        "remapping/Stats/remap_stats.tsv"
+    params:
+        script = os.path.join(SRCDIR, "remap_stats.py"),
+        types = " ".join(TYPES)
+    resources:
+        runtime = VERY_SHORT_RUNTIME,
+        mem_mb = MAIN_MEMCORE_MB
+    threads:
+        1
+    log:
+        "logs/remap/remap_stats.log"
+    message:
+        "remap_stats: summary of the remapping."
+    shell:
+        "python {params.script} --sample-dir . --types '{params.types}' --out {output} > {log} 2>&1"
+
+
 rule REMAP:
     input:
+        "remapping/Stats/remap_stats.tsv",
         expand("remapping/Assembly/{type}.reads.sorted.bam.bai", type=TYPES),
         expand("remapping/Stats/{type}/{type}.{f}", type=TYPES,
                f=["flagstat.txt", "contig_coverage.tsv", "strandedness.json"]),
