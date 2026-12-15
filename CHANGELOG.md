@@ -6,6 +6,10 @@ IMP3 is the successor of IMP (Narayanasamy et al., *Genome Biol* 2016;17:260). C
 
 ## unreleased (3.1.0)
 
+- **Per-sample proteomics database without human proteins by default** (`proteomics.extra_proteomes`): the sample
+  config template no longer sets the human proteome (GRCh38 + T2T) as an extra proteome, so new projects get only the
+  sample's own proteins (+ cRAP); host proteins are added when named in `extra_proteomes`. Existing projects keep their
+  setting.
 - **Kraken2 on large read libraries** (`kraken_reads`): the per-read output goes straight into gzip instead of an
   uncompressed file in the shadow folder (tens of GB for a large metaT library, held in memory with the default
   `tmp_root` /dev/shm), and the memory grows by `kraken.retry_mem_step` (default 0.5 of the first request) per retry.

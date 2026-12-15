@@ -207,8 +207,10 @@ featureCountsStranding:
   mt: 2
   mg: 0
 proteomics:
-  # Valid path to extra proteomes to add to the database in fasta format
-  extra_proteomes: "__IMP_DB__/extra_proteomes/homo_sapiens_grch38p14_t2t_gb46_cauc_proteins.faa"  ### USER_INPUT ####
+  # Valid path(s) to extra proteomes to add to the per-sample protein database (fasta, space-separated); empty =
+  # only the sample's own proteins (+ cRAP). Host proteins are no longer added by default; for human add e.g.
+  # "__IMP_DB__/extra_proteomes/homo_sapiens_grch38p14_t2t_gb46_cauc_proteins.faa"
+  extra_proteomes: ""  ### USER_INPUT ####
   # Maximum length of protein sequences to keep
   max_len: 40000
   # Minimum length of protein sequences to keep
