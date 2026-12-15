@@ -793,6 +793,67 @@ def cmd_smorf(a):
     return max(codes)
 
 
+# ---------------------------------------------------------------------------------------------------------- protdb
+def protdb_cmd(s, a, out):
+    """the imp3_protdb.py command of a project (one job for the whole cohort)"""
+    script = os.path.join(IMP3_DIR, "workflow", "scripts", "protdb", "imp3_protdb.py")
+    db = s.get("db_path") or ""
+    host = a.host
+    if host == "human":
+        host = os.path.join(db, "extra_proteomes", "homo_sapiens_grch38p14_t2t_gb46_cauc_proteins.faa")
+    crap = a.crap
+    if crap == "yes":
+        crap = s.get("protdb_crap") or os.path.join(db, "proteomics", "20240515_CCP_cRAP.fasta")
+    for what, path in (("host proteome", host), ("cRAP", crap), ("groups", a.groups)):
+        if path and not os.path.exists(path):
+            sys.exit("imp3 protdb: %s not found: %s" % (what, path))
+    mmseqs = s.get("protdb_mmseqs") or s.get("contigtax_mmseqs") or shutil.which("mmseqs") or "mmseqs"
+    threads = int(a.threads or s.get("protdb_threads") or 16)
+    run = [sys.executable, script, a.step, "--project", s["project"], "--out", out,
+           "--prefix", a.prefix or s.get("protdb_prefix") or "PROT", "--threads", str(threads),
+           "--scope", a.scope, "--smorf-evidence", a.smorf_evidence, "--mmseqs", mmseqs]
+    for opt, v in (("--groups", a.groups), ("--host", host), ("--crap", crap), ("--samples", a.samples),
+                   ("--families", a.families)):
+        if v:
+            run += [opt, os.path.abspath(v) if opt == "--groups" else v]
+    if host:
+        run += ["--host-prefix", a.host_prefix]
+    if a.force:
+        run.append("--force")
+    return " ".join(shlex.quote(x) for x in run), threads
+
+
+def cmd_protdb(a):
+    """protein search databases of the finished samples (all.done + smorf.done): one job, outputs in
+    <project>/protdb (workflow/scripts/protdb/imp3_protdb.py; see its help for the steps)"""
+    s = load_settings(a.project)
+    out = os.path.join(s["project"], "protdb")
+    cmd, threads = protdb_cmd(s, a, out)
+    logdir = os.path.join(s["project"], "imp_run_logs")
+    os.makedirs(logdir, exist_ok=True)
+    if a.dry_run:
+        print(cmd)
+        return 0
+    if a.submit or s["executor"] == "slurm":
+        if not shutil.which("sbatch"):
+            sys.exit("imp3 protdb: Slurm (sbatch) not found; set executor: local in imp3.yaml to run here")
+        pre = "\n".join(s.get("pre_commands") or [])
+        job = ["sbatch", "--parsable", "--job-name", "protdb_%s" % os.path.basename(s["project"].rstrip("/")),
+               "-N", "1", "-c", str(threads), "--mem", "%dG" % int(s.get("protdb_mem_gb") or 64),
+               "--time", s.get("protdb_time") or "24:00:00",
+               "--output", os.path.join(logdir, "protdb_%j.log")] + shlex.split(s.get("protdb_sbatch") or "") + \
+              ["--wrap", (pre + "\n" if pre else "") + cmd]
+        r = subprocess.run(job, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+        say("protdb: %s" % (("job %s (log imp_run_logs/protdb_<job>.log), outputs %s" % (r.stdout.strip(), out))
+                            if r.returncode == 0 else (r.stdout or r.stderr).strip()))
+        return r.returncode
+    log = os.path.join(logdir, "protdb_local.log")
+    with open(log, "w") as fh:
+        r = subprocess.run(["bash", "-c", cmd], stdout=fh, stderr=subprocess.STDOUT)
+    say("protdb: exit code %d (log %s)" % (r.returncode, os.path.relpath(log, s["project"])))
+    return r.returncode
+
+
 # ----------------------------------------------------------------------------------------------------------- init
 def fill(text, values):
     for k, v in values.items():
@@ -1271,6 +1332,26 @@ def main(argv=None):
     p.add_argument("--threads", type=int, default=0, help="threads per sample [smorf_threads, 16]")
     p.add_argument("--force", action="store_true", help="also samples with status/smorf.done")
     p.add_argument("-n", "--dry-run", action="store_true", help="show the commands")
+    p = sub.add_parser("protdb", help="protein search databases (metaproteomics) of the finished samples, one job")
+    p.add_argument("-p", "--project", default=".")
+    p.add_argument("--step", choices=("all", "collect", "merge", "db"), default="all", help="[all]")
+    p.add_argument("--scope", default="sample,cohort", help="databases: sample, group, cohort [sample,cohort]")
+    p.add_argument("--groups", default="", help="for --scope group: TSV with sample, database name")
+    p.add_argument("--smorf-evidence", default="support,gmsc,pfam,start,rbs,samples2,validated",
+                   help="evidence a new smORF needs (any of): support, gmsc, pfam, start, rbs, samples2, validated; "
+                        "all / none  [all kinds]")
+    p.add_argument("--host", default="", help="host proteome added to every database: 'human' (IMP3 database) or a "
+                   "FASTA  [none]")
+    p.add_argument("--host-prefix", default="HUMAN", help="ID prefix of the host proteins [HUMAN]")
+    p.add_argument("--crap", default="", help="contaminants added to every database: 'yes' (IMP3 database) or a "
+                   "FASTA  [none]")
+    p.add_argument("--prefix", default="", help="protein ID prefix [protdb_prefix, PROT]")
+    p.add_argument("--families", default="", help="MMseqs2 protein families of the cohort, e.g. 0.95,0.5 [none]")
+    p.add_argument("--samples", default="", help="only these samples (comma-separated)")
+    p.add_argument("--threads", type=int, default=0, help="threads [protdb_threads, 16]")
+    p.add_argument("--force", action="store_true", help="collect samples again")
+    p.add_argument("--submit", action="store_true", help="as a Slurm job (default with executor: slurm)")
+    p.add_argument("-n", "--dry-run", action="store_true", help="show the command")
     p = sub.add_parser("status", help="state of every sample")
     p.add_argument("-p", "--project", default=".")
     p = sub.add_parser("tools", help="check that the programs the rules call are in the container")
@@ -1296,7 +1377,7 @@ def main(argv=None):
         ap.print_help()
         return 0
     return {"init": cmd_init, "run": cmd_run, "status": cmd_status, "containerize": cmd_containerize,
-            "tools": cmd_tools, "smorf": cmd_smorf}[a.cmd](a)
+            "tools": cmd_tools, "smorf": cmd_smorf, "protdb": cmd_protdb}[a.cmd](a)
 
 
 if __name__ == "__main__":

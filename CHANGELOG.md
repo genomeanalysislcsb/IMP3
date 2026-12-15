@@ -6,6 +6,17 @@ IMP3 is the successor of IMP (Narayanasamy et al., *Genome Biol* 2016;17:260). C
 
 ## unreleased (3.1.0)
 
+- **`imp3 protdb`: protein search databases for metaproteomics** (workflow/scripts/protdb/imp3_protdb.py, one job
+  for the project, outputs in `<project>/protdb`). Proteins of every finished sample (IMP3 CDS + smORFs of
+  `imp3 smorf`) translated from the GFF and assembly; one ID per sequence in every database (`<prefix>_<MD5 hash>`,
+  stable across runs). Unified annotation per protein over the copies of all samples (identifiers carried by >= 50 %
+  of the annotated copies, others listed with counts; informative product; complete gene; LCA of the contig
+  lineages), smORF evidence (read support, GMSC, Pfam, start codon, RBS, >= 2 samples, metaP). Databases per sample,
+  per group of samples (`--groups`) and for the cohort (`--scope`): new smORFs only with evidence
+  (`--smorf-evidence`), sequences contained in a longer protein of the same database folded into it (MMseqs2
+  candidates checked as exact substrings; fragment -> container table), host proteome (`--host human`) and cRAP
+  (`--crap yes`) optional and labelled; optional MMseqs2 families (`--families 0.95,0.5`). Host proteins are not
+  taken from the samples.
 - **Read filtering without false host removal** (`filtering.method`). `bwa_any`, the behaviour up to 3.0.3, removed a
   pair whenever BWA-MEM2 reported a mate as mapped; with short-insert libraries its pairing and mate rescue mark many
   microbial pairs as mapped: on 10 Expobiome stool metagenomes 12–31 % of the pairs, against 0.02–1.1 % human reads
