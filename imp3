@@ -808,12 +808,16 @@ def protdb_cmd(s, a, out):
         if path and not os.path.exists(path):
             sys.exit("imp3 protdb: %s not found: %s" % (what, path))
     mmseqs = s.get("protdb_mmseqs") or s.get("contigtax_mmseqs") or shutil.which("mmseqs") or "mmseqs"
+    pfam_hmm = os.path.join(db, "mantis", "pfam", "Pfam-A.hmm")
     threads = int(a.threads or s.get("protdb_threads") or 16)
     run = [sys.executable, script, a.step, "--project", s["project"], "--out", out,
            "--prefix", a.prefix or s.get("protdb_prefix") or "PROT", "--threads", str(threads),
            "--scope", a.scope, "--smorf-evidence", a.smorf_evidence, "--mmseqs", mmseqs]
     for opt, v in (("--groups", a.groups), ("--host", host), ("--crap", crap), ("--samples", a.samples),
-                   ("--families", a.families)):
+                   ("--families", a.families),
+                   ("--pfam-hmm", pfam_hmm if os.path.exists(pfam_hmm) else ""),
+                   ("--pfam-metadata", os.path.join(db, "mantis", "pfam", "metadata.tsv")
+                    if os.path.exists(os.path.join(db, "mantis", "pfam", "metadata.tsv")) else "")):
         if v:
             run += [opt, os.path.abspath(v) if opt == "--groups" else v]
     if host:

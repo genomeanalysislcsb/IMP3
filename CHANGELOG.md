@@ -6,6 +6,11 @@ IMP3 is the successor of IMP (Narayanasamy et al., *Genome Biol* 2016;17:260). C
 
 ## unreleased (3.1.0)
 
+- **`imp3 protdb`: Pfam as accessions, sample counts**: the `pfam` column of `proteins.annotation.tsv` holds
+  accessions only (Mantis reports names and accessions, e.g. `Mur_ligase_C,PF02875`; names are turned into
+  accessions with Pfam-A.hmm and Mantis' metadata of the IMP3 database, `--pfam-hmm` / `--pfam-metadata`, as in the
+  remap term counts); the `samples` column of `protdb.databases.tsv` is the number of samples of the database (it
+  was 1 for the cohort). Samples collected before need `--force` (or `--step collect --force`) for the Pfam change.
 - **`imp3 protdb`: protein search databases for metaproteomics** (workflow/scripts/protdb/imp3_protdb.py, one job
   for the project, outputs in `<project>/protdb`). Proteins of every finished sample (IMP3 CDS + smORFs of
   `imp3 smorf`) translated from the GFF and assembly; one ID per sequence in every database (`<prefix>_<MD5 hash>`,

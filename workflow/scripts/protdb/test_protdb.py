@@ -7,6 +7,7 @@ import gzip, os, random, shutil, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import imp3_protdb as P  # noqa: E402
+import glob  # noqa: E402
 
 CODON = {}
 for k, v in P.CODE11.items():
@@ -92,7 +93,7 @@ def make_project(root):
 
 
 def read_tsv(p):
-    with gzip.open(p, "rt") as fh:
+    with (gzip.open(p, "rt") if p.endswith(".gz") else open(p)) as fh:
         head = fh.readline().rstrip("\n").split("\t")
         return [dict(zip(head, l.rstrip("\n").split("\t"))) for l in fh]
 
@@ -170,6 +171,12 @@ def main():
         assert "smorf=1 ev=support,samples2" in smh, smh
         stats = open(os.path.join(out, "protdb.databases.tsv")).read()
         assert "cohort\tcohort" in stats and "group\tP1" in stats and "sample\tS3" in stats
+        srows = {(r["scope"], r["name"]): r for r in read_tsv(os.path.join(out, "protdb.databases.tsv"))}
+        assert srows[("sample", "S3")]["samples"] == "1", srows
+        assert int(srows[("cohort", "cohort")]["samples"]) == len(glob.glob(os.path.join(out, "parts", "*", "collect.done")))
+        # Pfam terms as accessions only (names via Pfam-A.hmm, versions dropped)
+        assert P.pfam_accessions("Mur_ligase_C,PF02875.26,PF08245,Unknown_dom", {"Mur_ligase_C": "PF02875"}) == \
+            "PF02875,PF08245,Unknown_dom"
         # rerun: collect skipped, same result
         rc = P.main(["all", "--project", root, "--out", out, "--prefix", "EXPO", "--threads", "2", "--scope", "cohort",
                      "--fold", "python"])

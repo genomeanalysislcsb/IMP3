@@ -194,8 +194,24 @@ def read_lineages(path):
     return out
 
 
+def pfam_accessions(value, names):
+    """Pfam terms of a gene as accessions only: Mantis reports names and accessions (Mur_ligase_C,PF02875);
+    names are turned into accessions (Pfam-A.hmm / Mantis metadata), versions dropped, unresolved names kept"""
+    out = []
+    for t in value.split(","):
+        t = t.strip()
+        if not t:
+            continue
+        t = names.get(t, t)
+        if re.match(r"^PF\d{5}\.\d+$", t):
+            t = t.split(".")[0]
+        if t not in out:
+            out.append(t)
+    return ",".join(sorted(out))
+
+
 def collect_one(job):
-    name, d, out, prefix, force = job
+    name, d, out, prefix, force, pfam_names_ = job
     pd_ = os.path.join(out, "parts", name)
     done = os.path.join(pd_, "collect.done")
     if os.path.exists(done) and not force:
@@ -246,7 +262,8 @@ def collect_one(job):
             pid = protein_id(prot, prefix)
             row = [pid, name, a.get("ID") or a.get("locus_tag", ""), source, c, str(s0), str(e0), st, str(len(prot)),
                    "1" if complete else "0", clean(a.get("product", "")), clean(a.get("gene", ""))] + \
-                  [clean(a.get(t, "")) for t in TERMS] + [clean(a.get(k, "")) for k in SMORF_ATTRS] + \
+                  [pfam_accessions(clean(a.get(t, "")), pfam_names_) if t == "pfam" else clean(a.get(t, ""))
+                   for t in TERMS] + [clean(a.get(k, "")) for k in SMORF_ATTRS] + \
                   [clean(support.get(sid, "")) if sid else "", clean(lin)]
             mfh.write("\t".join(row) + "\n")
             bfh[bucket_of(pid)].write("\t".join(row) + "\t" + prot + "\n")
@@ -291,9 +308,19 @@ def collect(a):
         len(samples), "" if a.no_smorf_required else " + smorf.done", a.project))
     if wanted and len(samples) < len(wanted):
         log("  not finished or missing: %s" % ", ".join(sorted(wanted - {n for n, _ in samples})))
+    names = {}
+    if a.pfam_hmm and os.path.exists(a.pfam_hmm):
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        from split_annotation_terms import pfam_names
+        md = a.pfam_metadata if a.pfam_metadata and os.path.exists(a.pfam_metadata) else None
+        names = pfam_names(a.pfam_hmm, md)
+        log("  Pfam names -> accessions: %d names (%s)" % (len(names), a.pfam_hmm))
+    else:
+        log("  Pfam names kept as they are (no --pfam-hmm)")
     bad = 0
     with mp.Pool(max(1, a.threads)) as pool:
-        for name, msg in pool.imap_unordered(collect_one, [(n, d, a.out, a.prefix, a.force) for n, d in samples]):
+        for name, msg in pool.imap_unordered(collect_one, [(n, d, a.out, a.prefix, a.force, names)
+                                                           for n, d in samples]):
             log("  %s: %s" % (name, msg))
             bad += msg.startswith("missing")
     return 1 if bad else 0
@@ -552,7 +579,7 @@ _DB = {}                                           # settings shared with the da
 
 def build_db(job):
     """one search database: (scope, name, protein FASTA files) -> stats"""
-    scope, name, sources = job
+    scope, name, sources, n_samples = job
     a, drop, info = _DB["a"], _DB["drop"], _DB["info"]
     t0 = time.time()
     dd = os.path.join(a.out, "dbs", scope)
@@ -626,7 +653,7 @@ def build_db(job):
         for fid in sorted(folded):
             fh.write("%s\t%s\n" % (fid, folded[fid]))
     shutil.rmtree(work, ignore_errors=True)
-    return [scope, name, str(len(sources)), str(n_in), str(n_drop), str(len(folded)), str(n_out), str(n_host),
+    return [scope, name, str(n_samples), str(n_in), str(n_drop), str(len(folded)), str(n_out), str(n_host),
             str(n_host_same), "%.0f" % (time.time() - t0)]
 
 
@@ -649,7 +676,7 @@ def db(a):
     scopes = [x for x in a.scope.split(",") if x]
     jobs = []
     if "sample" in scopes:
-        jobs += [("sample", s, [parts[s]]) for s in sorted(parts)]
+        jobs += [("sample", s, [parts[s]], 1) for s in sorted(parts)]
     if "group" in scopes:
         if not a.groups:
             sys.exit("db: --scope group needs --groups <tsv: sample, database name>")
@@ -659,9 +686,9 @@ def db(a):
                 log("  group %s: samples not collected, left out: %s" % (g, ", ".join(miss)))
             src = [parts[s] for s in ss if s in parts]
             if src:
-                jobs.append(("group", re.sub(r"[^A-Za-z0-9._-]", "_", g), src))
+                jobs.append(("group", re.sub(r"[^A-Za-z0-9._-]", "_", g), src, len(src)))
     if "cohort" in scopes:
-        jobs.append(("cohort", "cohort", [os.path.join(a.out, "proteins.nr.faa.gz")]))
+        jobs.append(("cohort", "cohort", [os.path.join(a.out, "proteins.nr.faa.gz")], len(parts)))
     log("db: %d databases (%s); new smORFs %d, without evidence (%s) %d left out; folding %s"
         % (len(jobs), ",".join(scopes), n_smorf, ",".join(sorted(rule)), len(drop), a.fold))
     rows = []
@@ -736,6 +763,8 @@ def main(argv=None):
     ap.add_argument("--db-threads", type=int, default=4, help="threads per database for MMseqs2 [4]")
     ap.add_argument("--host", default="", help="host proteome FASTA added to every database (e.g. human)")
     ap.add_argument("--host-prefix", default="HOST", help="ID prefix of the host proteins [HOST]")
+    ap.add_argument("--pfam-hmm", default="", help="Pfam-A.hmm(.gz): Pfam names -> accessions in the annotation")
+    ap.add_argument("--pfam-metadata", default="", help="Mantis' pfam/metadata.tsv: earlier names of renamed families")
     ap.add_argument("--crap", default="", help="contaminant FASTA added unchanged to every database (e.g. cRAP)")
     ap.add_argument("--families", default="", help="MMseqs2 protein families of the cohort, e.g. 0.95,0.5 [none]")
     a = ap.parse_args(argv)
