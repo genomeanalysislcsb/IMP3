@@ -13,6 +13,13 @@ IMP3 is the successor of IMP (Narayanasamy et al., *Genome Biol* 2016;17:260). C
   and number formatting as before; `Stats/all_stats.Rdata` (an R workspace) is no longer written. Two differences:
   the total assembly length is written also above 2^31 bases (R wrote NA, integer overflow), and Mantis databases are
   found by their exact file names `<omic>.mantis.<db>.counts.tsv.summary`.
+- **Several remap targets** (`remap: targets: <name>: {assembly_dir: ...}`): the reads are also mapped to further
+  runs of the same sample, each with the same outputs as `remapping/` in `remapping_<name>/` (marker
+  `status/remapping_<name>.done`), counted on that run's annotation and MAGs as they are (no second annotation).
+  For MT-Ext: `remapping/` on the intracellular co-assembly, `remapping_mgext/` on the MG-Ext assembly. Keys not
+  given for a target are taken from `remap:`. `remap_stats.py --remap-dir`. `remapping/` keeps its paths; the remap
+  logs move to `logs/remap/<folder>/`. Existing runs get a target alone with
+  `imp3 run ... -- status/remapping_<name>.done`.
 - **Remap summary** (`remapping/Stats/remap_stats.tsv`, rule `remap_stats`, workflow/scripts/remap_stats.py): per omic
   reads, mapped reads and mapped fraction on the other run's assembly (flagstat), reads assigned per feature and per
   Mantis database, MAGs with reads, reads and share in the other run's MAGs; a separate file next to the run's own

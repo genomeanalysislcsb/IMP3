@@ -309,6 +309,11 @@ remap:
   stranding:                                              # featureCounts -s on the other run's annotation, or auto
     mg: 0
     mt: auto
+  targets: {}                                             # further runs to map to, each in remapping_<name>/
+                                                          # (keys not given are taken from above), e.g. MT-Ext:
+                                                          #   targets:
+                                                          #     mgext:
+                                                          #       assembly_dir: "<MG-Ext project>/imp/__SAMPLE__"
 
 # Term counts (Analysis, remap): Pfam-A.hmm for Pfam names -> accessions (default <db_path>/mantis/pfam/Pfam-A.hmm)
 annotation_terms:

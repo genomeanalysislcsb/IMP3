@@ -310,3 +310,4 @@ remap:
   stranding:
     mg: 0
     mt: auto
+  targets: {}            # further runs, each in remapping_<name>/, e.g. mgext: {assembly_dir: "<MG-Ext>/imp/__SAMPLE__"}

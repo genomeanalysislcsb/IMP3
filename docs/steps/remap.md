@@ -17,6 +17,20 @@ remap:
 A fraction can also get a full run of its own (`steps: "preprocessing assembly analysis taxonomy binning remap"`):
 its own assembly and MAGs, plus the remapping.
 
+Further runs to map to (`remap: targets`) each get the same outputs in `remapping_<name>/`; keys not given are
+taken from `remap:`. Example: the extracellular metaT on the intracellular co-assembly and on the extracellular metaG
+assembly of the same sample, both counted on the annotation and MAGs those runs already have:
+
+```yaml
+remap:
+  assembly_dir: /path/IMP/intra_MGMT/S01        # -> remapping/
+  targets:
+    mgext:
+      assembly_dir: /path/IMP/ext_MG/S01        # -> remapping_mgext/
+```
+
+A finished run gets a new target alone with `imp3 run -p <project> --samples S01 -- status/remapping_mgext.done`.
+
 | step | output |
 |---|---|
 | bwa-mem2 index of the other run's assembly (`remap.assembly`) | `remapping/Assembly/remap.assembly.fa.*` |

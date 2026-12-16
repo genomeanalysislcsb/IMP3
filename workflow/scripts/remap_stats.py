@@ -9,7 +9,7 @@ Per omic of the run (the reads of this run mapped to the assembly of another run
   MAGs with reads, reads in MAGs, share in MAGs remapping/Stats/<omic>/<omic>.bin_abundance.tsv (MAGs of the other run)
 
 Assigned = all count columns of featureCounts' Assigned row (paired + single for IMP3's combined tables). Files may be
-gzipped (finished runs). Usage: remap_stats.py [--sample-dir .] [--out remapping/Stats/remap_stats.tsv]
+gzipped (finished runs). Usage: remap_stats.py [--sample-dir .] [--remap-dir remapping|remapping_<target>] [--out ...]
 """
 import argparse, glob, gzip, os, re, sys
 
@@ -62,14 +62,14 @@ def num(x):
     return ("%d" % x) if float(x) == int(x) else ("%.6g" % x)
 
 
-def rows_for(base, omic):
+def rows_for(base, omic, rdir="remapping"):
     rows = []
-    fs = find(base, "remapping/Stats/%s/%s.flagstat.txt" % (omic, omic))
+    fs = find(base, "%s/Stats/%s/%s.flagstat.txt" % (rdir, omic, omic))
     if fs:
         reads, mapped = flagstat(fs)
         rows += [(omic, "reads", num(reads)), (omic, "mapped reads", num(mapped)),
                  (omic, "mapped fraction", "%.6f" % (mapped / reads if reads else 0))]
-    ann = os.path.join(base, "remapping", "annotation")
+    ann = os.path.join(base, rdir, "annotation")
     for p in sorted(glob.glob(os.path.join(ann, "%s.ID.*_counts.tsv.summary*" % omic))):
         feat = re.sub(r"_counts\.tsv\.summary(\.gz)?$", "", os.path.basename(p)).split(".ID.", 1)[1]
         v = assigned(p)
@@ -80,7 +80,7 @@ def rows_for(base, omic):
         v = assigned(p)
         if v is not None:
             rows.append((omic, "mapping to %s" % db, num(v)))
-    ba = find(base, "remapping/Stats/%s/%s.bin_abundance.tsv" % (omic, omic))
+    ba = find(base, "%s/Stats/%s/%s.bin_abundance.tsv" % (rdir, omic, omic))
     if ba:
         n_bins = reads_bins = total = 0
         with opener(ba) as fh:
@@ -101,15 +101,17 @@ def rows_for(base, omic):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--sample-dir", default=".")
-    ap.add_argument("--out", default="remapping/Stats/remap_stats.tsv", help="relative to --sample-dir; .gz allowed")
+    ap.add_argument("--remap-dir", default="remapping", help="remap output folder: remapping or remapping_<target>")
+    ap.add_argument("--out", default="", help="relative to --sample-dir; .gz allowed [<remap-dir>/Stats/remap_stats.tsv]")
     ap.add_argument("--types", default="", help="omics (default: those with remapping/Stats/<omic>/)")
     a = ap.parse_args(argv)
-    base = a.sample_dir
+    base, rdir = a.sample_dir, a.remap_dir
+    a.out = a.out or os.path.join(rdir, "Stats", "remap_stats.tsv")
     types = [x for x in a.types.split() if x] or sorted(
-        os.path.basename(d) for d in glob.glob(os.path.join(base, "remapping", "Stats", "*")) if os.path.isdir(d))
-    rows = [r for t in types for r in rows_for(base, t)]
+        os.path.basename(d) for d in glob.glob(os.path.join(base, rdir, "Stats", "*")) if os.path.isdir(d))
+    rows = [r for t in types for r in rows_for(base, t, rdir)]
     if not rows:
-        sys.exit("remap_stats: no remap outputs in %s/remapping" % base)
+        sys.exit("remap_stats: no remap outputs in %s/%s" % (base, rdir))
     out = os.path.join(base, a.out)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     tmp = out + ".part"
