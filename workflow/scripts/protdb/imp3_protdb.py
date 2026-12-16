@@ -657,11 +657,23 @@ def build_db(job):
             str(n_host_same), "%.0f" % (time.time() - t0)]
 
 
+def mmseqs_version(exe):
+    """'mmseqs version' (e.g. 19.ab57c), recorded in the log and in protdb.databases.tsv"""
+    try:
+        r = subprocess.run([exe, "version"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True,
+                           timeout=60)
+        v = r.stdout.strip().splitlines()
+        return v[-1].strip() if r.returncode == 0 and v else "unknown"
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+
+
 def db(a):
     if not os.path.exists(os.path.join(a.out, "proteins.annotation.tsv.gz")):
         sys.exit("db: run merge first (no proteins.annotation.tsv.gz in %s)" % a.out)
     if a.fold == "mmseqs" and not (shutil.which(a.mmseqs) or os.path.exists(a.mmseqs)):
         sys.exit("db: MMseqs2 not found (%s); give --mmseqs or use --fold python (small sets) / none" % a.mmseqs)
+    fold = "mmseqs %s" % mmseqs_version(a.mmseqs) if a.fold == "mmseqs" else a.fold
     rule = set(x for x in a.smorf_evidence.split(",") if x)
     bad = rule - set(EVIDENCE) - {"all", "none"}
     if bad:
@@ -690,7 +702,7 @@ def db(a):
     if "cohort" in scopes:
         jobs.append(("cohort", "cohort", [os.path.join(a.out, "proteins.nr.faa.gz")], len(parts)))
     log("db: %d databases (%s); new smORFs %d, without evidence (%s) %d left out; folding %s"
-        % (len(jobs), ",".join(scopes), n_smorf, ",".join(sorted(rule)), len(drop), a.fold))
+        % (len(jobs), ",".join(scopes), n_smorf, ",".join(sorted(rule)), len(drop), fold))
     rows = []
     _DB.update(a=a, drop=drop, info=info)
     para = max(1, a.threads // max(1, a.db_threads))
@@ -708,9 +720,9 @@ def db(a):
             % (r[0], r[1], r[3], r[4], r[5], r[6], r[7], r[9]))
     with open(os.path.join(a.out, "protdb.databases.tsv"), "w") as fh:
         fh.write("scope\tname\tsamples\tdistinct_in\tsmorf_left_out\tfolded\tproteins\thost_added\thost_identical\t"
-                 "seconds\n")
+                 "seconds\tfold\n")
         for r in sorted(rows):
-            fh.write("\t".join(r) + "\n")
+            fh.write("\t".join(r + [fold]) + "\n")
     if a.families:
         families(a)
     return 0

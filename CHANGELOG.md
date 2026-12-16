@@ -6,6 +6,10 @@ IMP3 is the successor of IMP (Narayanasamy et al., *Genome Biol* 2016;17:260). C
 
 ## unreleased (3.1.0)
 
+- **`imp3 protdb`: MMseqs2 version recorded**: the log and the new `fold` column of `protdb.databases.tsv` give the
+  folding method with the MMseqs2 version (e.g. `mmseqs 19.ab57c`). MMseqs2 19 (Linclust2 by default for proteins)
+  found 7 % more contained fragments than 18 on three Expobiome samples (cohort 36,403 vs 33,885 folds; all of 18's
+  but one included, every fold checked as an exact substring); set `protdb_mmseqs` to a release 19 binary to use it.
 - **`imp3 protdb`: Pfam as accessions, sample counts**: the `pfam` column of `proteins.annotation.tsv` holds
   accessions only (Mantis reports names and accessions, e.g. `Mur_ligase_C,PF02875`; names are turned into
   accessions with Pfam-A.hmm and Mantis' metadata of the IMP3 database, `--pfam-hmm` / `--pfam-metadata`, as in the

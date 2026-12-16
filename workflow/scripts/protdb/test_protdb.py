@@ -173,6 +173,7 @@ def main():
         assert "cohort\tcohort" in stats and "group\tP1" in stats and "sample\tS3" in stats
         srows = {(r["scope"], r["name"]): r for r in read_tsv(os.path.join(out, "protdb.databases.tsv"))}
         assert srows[("sample", "S3")]["samples"] == "1", srows
+        assert srows[("sample", "S3")]["fold"] in ("python", "none") or srows[("sample", "S3")]["fold"].startswith("mmseqs")
         assert int(srows[("cohort", "cohort")]["samples"]) == len(glob.glob(os.path.join(out, "parts", "*", "collect.done")))
         # Pfam terms as accessions only (names via Pfam-A.hmm, versions dropped)
         assert P.pfam_accessions("Mur_ligase_C,PF02875.26,PF08245,Unknown_dom", {"Mur_ligase_C": "PF02875"}) == \
