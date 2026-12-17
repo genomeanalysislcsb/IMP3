@@ -199,6 +199,7 @@ def main():
         fake = os.path.join(root, "mmseqs")
         with open(fake, "w") as fh:
             fh.write("#!%s\nimport sys\nsys.path.insert(0, %r)\nimport imp3_protdb as P\n"
+                     "open(sys.argv[0] + '.calls', 'a').write(' '.join(sys.argv[1:]) + '\\n')\n"
                      "faa, pref = sys.argv[2], sys.argv[3]\n"
                      "seqs = {p: s for p, _, s in P.iter_fasta(faa)}\n"
                      "pairs = dict(P.contained_pairs_python(seqs))\n"
@@ -209,6 +210,16 @@ def main():
                 "--mmseqs", fake, "--smorf-evidence", "all"])
         g1 = read_tsv(os.path.join(d, "group", "P1.folded.tsv.gz"))
         assert {(r["fragment"], r["container"]) for r in g1} == {(bf, pid["B"]), (pid["SM_IN"], pid["A"])}, g1
+        # families: all distinct proteins, settings passed to MMseqs2 and recorded
+        P.main(["families", "--out", out, "--mmseqs", fake, "--families", "0.9,0.5", "--families-cov", "0.7",
+                "--families-cov-mode", "1", "--families-args", "--linclust-version 1"])
+        calls = [c for c in open(fake + ".calls").read().splitlines() if c.startswith(("easy-linclust", "easy-cluster"))]
+        assert calls[-2].startswith("easy-linclust") and calls[-1].startswith("easy-cluster"), calls
+        assert "--min-seq-id 0.9 -c 0.7 --cov-mode 1" in calls[-2] and calls[-2].endswith("--linclust-version 1"), calls
+        assert not os.path.exists(os.path.join(out, "protein_families.settings.tsv"))   # settings: config + log only
+        n_nr = len(faa_ids(os.path.join(out, "proteins.nr.faa.gz")))
+        fam = read_tsv(os.path.join(out, "protein_families_0.9.tsv.gz"))
+        assert len(fam) == n_nr, (len(fam), n_nr)
         print("all tests passed")
     finally:
         shutil.rmtree(root, ignore_errors=True)

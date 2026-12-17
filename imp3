@@ -813,8 +813,17 @@ def protdb_cmd(s, a, out):
     run = [sys.executable, script, a.step, "--project", s["project"], "--out", out,
            "--prefix", a.prefix or s.get("protdb_prefix") or "PROT", "--threads", str(threads),
            "--scope", a.scope, "--smorf-evidence", a.smorf_evidence, "--mmseqs", mmseqs]
+    fam = a.families or str(s.get("protdb_families") or "")
+    if fam:
+        run += ["--families", fam,
+                "--families-cov", str(a.families_cov if a.families_cov is not None else s.get("protdb_families_cov", 0.8)),
+                "--families-cov-mode", str(a.families_cov_mode if a.families_cov_mode is not None
+                                           else s.get("protdb_families_cov_mode", 0)),
+                "--families-mode", a.families_mode or str(s.get("protdb_families_mode") or "auto")]
+        fargs = a.families_args or str(s.get("protdb_families_args") or "")
+        if fargs:
+            run += ["--families-args", fargs]
     for opt, v in (("--groups", a.groups), ("--host", host), ("--crap", crap), ("--samples", a.samples),
-                   ("--families", a.families),
                    ("--pfam-hmm", pfam_hmm if os.path.exists(pfam_hmm) else ""),
                    ("--pfam-metadata", os.path.join(db, "mantis", "pfam", "metadata.tsv")
                     if os.path.exists(os.path.join(db, "mantis", "pfam", "metadata.tsv")) else "")):
@@ -1338,7 +1347,7 @@ def main(argv=None):
     p.add_argument("-n", "--dry-run", action="store_true", help="show the commands")
     p = sub.add_parser("protdb", help="protein search databases (metaproteomics) of the finished samples, one job")
     p.add_argument("-p", "--project", default=".")
-    p.add_argument("--step", choices=("all", "collect", "merge", "db"), default="all", help="[all]")
+    p.add_argument("--step", choices=("all", "collect", "merge", "db", "families"), default="all", help="[all]")
     p.add_argument("--scope", default="sample,cohort", help="databases: sample, group, cohort [sample,cohort]")
     p.add_argument("--groups", default="", help="for --scope group: TSV with sample, database name")
     p.add_argument("--smorf-evidence", default="support,gmsc,pfam,start,rbs,samples2,validated",
@@ -1350,7 +1359,13 @@ def main(argv=None):
     p.add_argument("--crap", default="", help="contaminants added to every database: 'yes' (IMP3 database) or a "
                    "FASTA  [none]")
     p.add_argument("--prefix", default="", help="protein ID prefix [protdb_prefix, PROT]")
-    p.add_argument("--families", default="", help="MMseqs2 protein families of the cohort, e.g. 0.95,0.5 [none]")
+    p.add_argument("--families", default="", help="MMseqs2 protein families of all distinct proteins at these "
+                   "identities, e.g. 0.9 or 0.95,0.5 [protdb_families, none]")
+    p.add_argument("--families-cov", type=float, default=None, help="families: -c [protdb_families_cov, 0.8]")
+    p.add_argument("--families-cov-mode", type=int, default=None,
+                   help="families: --cov-mode, 0 both sequences, 1 member [protdb_families_cov_mode, 0]")
+    p.add_argument("--families-mode", default="", help="families: auto, linclust, cluster [protdb_families_mode, auto]")
+    p.add_argument("--families-args", default="", help="families: further MMseqs2 options [protdb_families_args]")
     p.add_argument("--samples", default="", help="only these samples (comma-separated)")
     p.add_argument("--threads", type=int, default=0, help="threads [protdb_threads, 16]")
     p.add_argument("--force", action="store_true", help="collect samples again")

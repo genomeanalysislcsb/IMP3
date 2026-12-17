@@ -35,7 +35,12 @@ Steps (all = collect + merge + db):
             full coverage of the shorter sequence; --mmseqs), every pair checked as an exact substring. Then host
             (--host: deduplicated, ids <host-prefix>_<hash>, entries identical to a microbial protein of the
             database left out and listed in <name>.host_identical.tsv) and cRAP (--crap, unchanged).
-            Optional --families 0.95,0.5: MMseqs2 clusters of the cohort proteins (protein_families_<id>.tsv.gz).
+  families  (with db / all, or alone) --families 0.95,0.5: MMseqs2 clusters of all distinct proteins of the project
+            (proteins.nr.faa.gz, all samples, whatever --scope says) -> protein_families_<id>.tsv.gz (family =
+            representative, protein); settings and family counts in the log. --families-cov (0.8), --families-cov-mode
+            (0: both sequences covered, so fragments do not join full-length proteins; 1: the member covered),
+            --families-mode (auto: easy-linclust from 0.9 identity on, else easy-cluster), --families-args (further
+            MMseqs2 options, e.g. '--linclust-version 1' for MMseqs2 >= 19 to reproduce release 18).
 
 Usage:
   imp3_protdb.py all --project <IMP3 project> --out <project>/protdb --prefix EXPO --scope sample,cohort \\
@@ -43,7 +48,7 @@ Usage:
 Only samples with status/all.done (and status/smorf.done unless --no-smorf-required) are taken.
 Python standard library only; MMseqs2 for folding and families.
 """
-import argparse, collections, glob, gzip, hashlib, math, multiprocessing as mp, os, re, shutil, subprocess, sys, time
+import argparse, collections, shlex, glob, gzip, hashlib, math, multiprocessing as mp, os, re, shutil, subprocess, sys, time
 from urllib.parse import unquote
 
 BUCKETS = 64
@@ -744,31 +749,44 @@ def db(a):
 
 
 def families(a):
-    """protein families: MMseqs2 clusters of the cohort proteins at the given identities (80 % coverage)"""
+    """protein families: MMseqs2 clusters of all distinct proteins of the project (proteins.nr.faa.gz, all samples)
+    at the given identities; coverage, coverage mode and algorithm as set (--families-*, project settings
+    protdb_families*); the settings used, the MMseqs2 version and the family counts go to the log"""
     src = os.path.join(a.out, "proteins.nr.faa.gz")
+    if not os.path.exists(src):
+        sys.exit("families: run merge first (no proteins.nr.faa.gz in %s)" % a.out)
+    version = mmseqs_version(a.mmseqs)
     for x in [float(v) for v in a.families.split(",") if v]:
         work = os.path.join(a.out, ".fam_%g" % x)
         shutil.rmtree(work, ignore_errors=True)
         os.makedirs(work)
-        mode = "easy-linclust" if x >= 0.9 else "easy-cluster"
-        cmd = [a.mmseqs, mode, src, os.path.join(work, "f"), os.path.join(work, "tmp"), "--min-seq-id", str(x),
-               "-c", "0.8", "--cov-mode", "0", "--threads", str(a.threads), "-v", "1"]
+        mode = a.families_mode if a.families_mode != "auto" else ("linclust" if x >= 0.9 else "cluster")
+        cmd = [a.mmseqs, "easy-" + mode, src, os.path.join(work, "f"), os.path.join(work, "tmp"),
+               "--min-seq-id", str(x), "-c", str(a.families_cov), "--cov-mode", str(a.families_cov_mode),
+               "--threads", str(a.threads), "-v", "1"] + shlex.split(a.families_args)
+        t0 = time.time()
         r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
         if r.returncode:
             log("families %g: mmseqs failed: %s" % (x, r.stdout[-500:]))
             continue
         dest = os.path.join(a.out, "protein_families_%g.tsv.gz" % x)
-        with open(os.path.join(work, "f_cluster.tsv")) as fi, gzip.open(dest, "wt") as fo:
+        reps, n = set(), 0
+        with open(os.path.join(work, "f_cluster.tsv")) as fi, gzip.open(dest + ".tmp", "wt") as fo:
             fo.write("family\tprotein\n")
             for line in fi:
                 fo.write(line)
+                reps.add(line.split("\t", 1)[0])
+                n += 1
+        os.replace(dest + ".tmp", dest)
         shutil.rmtree(work, ignore_errors=True)
-        log("families %g: %s" % (x, dest))
+        log("families %g (mmseqs %s easy-%s --min-seq-id %g -c %s --cov-mode %s%s): %d proteins in %d families, "
+            "%.0f s -> %s" % (x, version, mode, x, a.families_cov, a.families_cov_mode,
+                              (" " + a.families_args) if a.families_args else "", n, len(reps), time.time() - t0, dest))
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("step", choices=("collect", "merge", "db", "all"))
+    ap.add_argument("step", choices=("collect", "merge", "db", "families", "all"))
     ap.add_argument("--project", help="IMP3 project (folder with imp/<sample>/)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--samples", default="", help="only these samples (comma-separated)")
@@ -793,7 +811,15 @@ def main(argv=None):
     ap.add_argument("--pfam-hmm", default="", help="Pfam-A.hmm(.gz): Pfam names -> accessions in the annotation")
     ap.add_argument("--pfam-metadata", default="", help="Mantis' pfam/metadata.tsv: earlier names of renamed families")
     ap.add_argument("--crap", default="", help="contaminant FASTA added unchanged to every database (e.g. cRAP)")
-    ap.add_argument("--families", default="", help="MMseqs2 protein families of the cohort, e.g. 0.95,0.5 [none]")
+    ap.add_argument("--families", default="", help="MMseqs2 protein families of all distinct proteins at these "
+                    "identities (--min-seq-id), e.g. 0.9 or 0.95,0.5 [none]")
+    ap.add_argument("--families-cov", type=float, default=0.8, help="families: -c, minimum coverage [0.8]")
+    ap.add_argument("--families-cov-mode", type=int, choices=(0, 1, 2, 3, 4, 5), default=0,
+                    help="families: --cov-mode; 0 = both sequences (fragments stay apart), 1 = the member (target), "
+                         "2 = the representative (query)  [0]")
+    ap.add_argument("--families-mode", choices=("auto", "linclust", "cluster"), default="auto",
+                    help="families: easy-linclust or easy-cluster; auto = linclust from 0.9 identity on [auto]")
+    ap.add_argument("--families-args", default="", help="families: further MMseqs2 options, e.g. '--linclust-version 1'")
     a = ap.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
     rc = 0
@@ -805,6 +831,10 @@ def main(argv=None):
         rc = merge(a) or rc
     if a.step in ("db", "all"):
         rc = db(a) or rc
+    if a.step == "families":
+        if not a.families:
+            sys.exit("families: give the identities, e.g. --families 0.9")
+        families(a)
     return rc
 
 
