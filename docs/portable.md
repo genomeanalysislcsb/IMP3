@@ -47,6 +47,27 @@ cd my_project
 /path/to/IMP3/imp3 status                   # done / running / failed / stopped per sample, steps done, last log
 ```
 
+### Single targets on finished samples (`--target`)
+
+A finished sample (`status/all.done`) is left alone by `imp3 run`, and the Snakefile itself stops on it. A new part
+for finished samples, e.g. a further remap target added to the config, runs with `--target`:
+
+```bash
+/path/to/IMP3/imp3 run --target status/remapping_mgext.done -n        # samples without the target, dry run
+/path/to/IMP3/imp3 run --target status/remapping_mgext.done --submit  # run it
+```
+
+- Samples: those without the target, finished ones included (`--force`: all).
+- Only the target's rules may run (Snakemake `--allowed-rules`; known: remap folders `status/remapping*.done`,
+  contig taxonomy `status/contig_taxonomy.done`; for other targets name the rules with `--rules a,b` or `--rules all`).
+  So nothing upstream is redone, e.g. preprocessing, whose intermediate files a finished run no longer has.
+- `--rerun-triggers mtime`; the sample's `sample.config.yaml.gz` from its run is kept.
+- The new text files are gzipped afterwards, as at the end of a run.
+- Tested on Expobiome MT-Ext (BHC03): only the 95 remap jobs ran, `remapping/` and `Preprocessing/` unchanged.
+
+Extra Snakemake options after `--` come before the project's `snakemake_args`; give targets with `--target`, not
+after `--` (an option with several values, such as `--set-threads`, would take them as its values).
+
 `imp3 status` states: `submitted` (master submitted, not started yet), `running` (its master is alive: Slurm job or
 process; `running?` when that cannot be checked from this machine), `+err` (a rule failed; with keep-going the
 master runs the other rules on), `failed`, `stopped`, `done`.

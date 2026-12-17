@@ -29,7 +29,13 @@ remap:
       assembly_dir: /path/IMP/ext_MG/S01        # -> remapping_mgext/
 ```
 
-A finished run gets a new target alone with `imp3 run -p <project> --samples S01 -- status/remapping_mgext.done`.
+Finished runs get a new target alone with `imp3 run -p <project> --target status/remapping_mgext.done`
+([single targets on finished samples](../portable.md#single-targets-on-finished-samples---target)): only the remap
+rules run, the existing `remapping/` and the preprocessing stay as they are.
+
+`<folder>/Stats/remap_stats.tsv` per target: reads, mapped reads and fraction, reads per feature and per Mantis
+database (from the count tables; featureCounts' `.summary` files are not kept), MAGs with reads and the share in MAGs
+when the target has MAGs.
 
 | step | output |
 |---|---|

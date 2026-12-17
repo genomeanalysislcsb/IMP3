@@ -13,6 +13,8 @@ IMP3 is the successor of IMP (Narayanasamy et al., *Genome Biol* 2016;17:260). C
   and number formatting as before; `Stats/all_stats.Rdata` (an R workspace) is no longer written. Two differences:
   the total assembly length is written also above 2^31 bases (R wrote NA, integer overflow), and Mantis databases are
   found by their exact file names `<omic>.mantis.<db>.counts.tsv.summary`.
+- **Docs: `imp3 run --target`** (docs/portable.md) and remap targets on finished runs (docs/steps/remap.md), after the
+  test on Expobiome MT-Ext.
 - **Fixes for `imp3 run --target` and contig taxonomy** (tests on Expobiome): the targets go right after
   `--snakefile` (a `--` before them made Snakemake read the profile's options, which it appends at the end, as
   targets: "you need to specify the maximum number of CPU cores"); the IMP_mmseqs2 environment gets Python for the
