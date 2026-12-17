@@ -36,6 +36,8 @@ else:
 include: "../../Taxonomy/mOTUlink.smk"
 include: "../../Taxonomy/mOTUs.smk"
 include: "../../Taxonomy/gtdbtk_bins.smk"
+if "assembly" in IMP_STEPS or CONTIGS:
+    include: "../../Taxonomy/mmseqs2_contigs.smk"
 
 # --- Master Rule: TAXONOMY ---
 # This rule aggregates all the final outputs from the taxonomy module.
@@ -61,6 +63,9 @@ if CONTIGS:
         tax_ctrl.append(expand("Analysis/taxonomy/kraken/{type}.kraken.report", type=TYPES))
         if "analysis" in IMP_STEPS:
             tax_ctrl.append("Analysis/taxonomy/mOTU_links/bestPresentHitPhylogeny.tsv")
+
+if ("assembly" in IMP_STEPS or CONTIGS) and CONTIGTAX_RUN:
+    tax_ctrl.append("status/contig_taxonomy.done")
 
 if "binning" in IMP_STEPS:
     tax_ctrl.append("status/taxonomy_GTDBtk.done")

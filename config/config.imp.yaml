@@ -284,6 +284,15 @@ kraken:
   # true: kraken2 --memory-mapping on a whole regular node; only if the database fits into its memory (core_nt,
   # ~280 GB, does not fit an aion node: keep false and the big-memory nodes)
   memory_mapping: false
+# Contig taxonomy with MMseqs2 (taxonomy step, with an assembly): ORFs of the contigs against a protein database with
+# taxonomy (GTDB from 'mmseqs databases GTDB', install workflow: mmseqs2: gtdb: database: GTDB); outputs in
+# Analysis/taxonomy/mmseqs2/ (the same as 'imp3 contigtax' for finished runs)
+contig_taxonomy:
+  run: true
+  db: "mmseqs2/gtdb/SeqDB"                # relative to db_path (or absolute): SeqDB, SeqDB_taxonomy, SeqDB_mapping
+  split_memory_limit: ""                  # MMseqs2 --split-memory-limit; empty: 80 % of the job's memory
+  extra: ""                               # further options for 'mmseqs taxonomy'
+
 bracken:
   # Choose between: D for Domain, P for Phylum, C for Class, O for Order, F for Family, G for Genus, S for Species
   # e.g. "D P C O F G S"

@@ -13,6 +13,13 @@ IMP3 is the successor of IMP (Narayanasamy et al., *Genome Biol* 2016;17:260). C
   and number formatting as before; `Stats/all_stats.Rdata` (an R workspace) is no longer written. Two differences:
   the total assembly length is written also above 2^31 bases (R wrote NA, integer overflow), and Mantis databases are
   found by their exact file names `<omic>.mantis.<db>.counts.tsv.summary`.
+- **Contig taxonomy in the run** (rule `contig_taxonomy_mmseqs2`, taxonomy step with an assembly): MMseqs2 + GTDB on
+  the contigs as part of every new run, with the script and outputs of `imp3 contigtax`
+  (`Analysis/taxonomy/mmseqs2/<ass>.mmseqs2.*`, `status/contig_taxonomy.done`, IMP_mmseqs2 environment). Settings
+  `contig_taxonomy: run, db (default <db_path>/mmseqs2/gtdb/SeqDB, as installed by the install workflow),
+  split_memory_limit, extra`; `run: true` in `config.imp.yaml` and the sample config template, off for configs without
+  the section (running projects get no new jobs). `imp3 contigtax` stays for finished runs and skips samples that
+  have the marker.
 - **Remap summary without featureCounts .summary files**: the remap counting rules run in a shadow folder that keeps
   only the count tables, so `remap_stats.py` takes the reads per feature and per Mantis database from the tables
   (sum of the fractional counts = featureCounts' Assigned) when no `.summary` exists; non-integer values with two

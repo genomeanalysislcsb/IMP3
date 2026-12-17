@@ -15,6 +15,9 @@ else:
 
 include:
     "../../../Taxonomy/kraken_contigs.smk"
+if "assembly" in IMP_STEPS or CONTIGS:
+    include:
+        "../../../Taxonomy/mmseqs2_contigs.smk"
 
 if 'binning' in IMP_STEPS:
     include:
@@ -36,6 +39,8 @@ if CONTIGS:
         tax_ctrl.append(expand("Analysis/taxonomy/kraken/mt.kraken.{outfile}",outfile=["output.gz","report"]))
         if "analysis" in IMP_STEPS:
             tax_ctrl.append("Analysis/taxonomy/mOTU_links/bestPresentHitPhylogeny.tsv")
+if ("assembly" in IMP_STEPS or CONTIGS) and CONTIGTAX_RUN:
+    tax_ctrl.append("status/contig_taxonomy.done")
 if "binning" in IMP_STEPS:
     tax_ctrl.append("status/taxonomy_GTDBtk.done")
 

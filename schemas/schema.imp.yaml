@@ -207,6 +207,17 @@ properties:
     properties:
       pfam_hmm:
         type: string
+  contig_taxonomy:
+    type: object
+    properties:
+      run:
+        type: boolean
+      db:
+        type: string
+      split_memory_limit:
+        type: string
+      extra:
+        type: string
   remap:
     type: object
     properties:

@@ -280,6 +280,12 @@ kraken:
   memory_mapping: false
   report_min_reads: 10
   report_min_unique_minimizers: 1000
+contig_taxonomy:                          # MMseqs2 + GTDB on the contigs (taxonomy step with an assembly)
+  run: true
+  db: "mmseqs2/gtdb/SeqDB"                # relative to db_path (or absolute)
+  split_memory_limit: ""
+  extra: ""
+
 bracken:
   # Choose from: D for Domain, P for Phylum, C for Class, O for Order, F for Family, G for Genus, S for Species
   # e.g. "D P C O F G S"

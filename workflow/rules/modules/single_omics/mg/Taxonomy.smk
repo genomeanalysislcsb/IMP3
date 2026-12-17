@@ -17,6 +17,9 @@ include:
     "../../../Taxonomy/kraken_contigs.smk"
 include:
     "../../../Taxonomy/gtdbtk_bins.smk"
+if "assembly" in IMP_STEPS or CONTIGS:
+    include:
+        "../../../Taxonomy/mmseqs2_contigs.smk"
 # master command
 if MG or MT:
     # Since we now combine both reports we need to track only the report here
@@ -33,6 +36,8 @@ if CONTIGS:
         tax_ctrl.append(expand("Analysis/taxonomy/kraken/{type}.kraken.{outfile}",type=TYPES,outfile=["output.gz","report"]))
         if "analysis" in IMP_STEPS:
             tax_ctrl.append("Analysis/taxonomy/mOTU_links/bestPresentHitPhylogeny.tsv")
+if ("assembly" in IMP_STEPS or CONTIGS) and CONTIGTAX_RUN:
+    tax_ctrl.append("status/contig_taxonomy.done")
 if "binning" in IMP_STEPS:
     tax_ctrl.append("status/taxonomy_GTDBtk.done")
 
