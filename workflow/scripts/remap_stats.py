@@ -8,7 +8,9 @@ Per omic of the run (the reads of this run mapped to the assembly of another run
   mapping to <db>                               remapping/annotation/<omic>.mantis.<db>.counts.tsv.summary (Assigned)
   MAGs with reads, reads in MAGs, share in MAGs remapping/Stats/<omic>/<omic>.bin_abundance.tsv (MAGs of the other run)
 
-Assigned = all count columns of featureCounts' Assigned row (paired + single for IMP3's combined tables). Files may be
+Assigned = all count columns of featureCounts' Assigned row (paired + single for IMP3's combined tables); without a
+.summary file (the remap rules keep only the count table), the sum of the table's counts, which equals Assigned with
+fractional counting. Files may be
 gzipped (finished runs). Usage: remap_stats.py [--sample-dir .] [--remap-dir remapping|remapping_<target>] [--out ...]
 """
 import argparse, glob, gzip, os, re, sys
@@ -50,6 +52,40 @@ def flagstat(path):
     return reads, mapped
 
 
+def counted(path):
+    """reads assigned in a featureCounts table without its .summary (the rule's shadow folder keeps only the table):
+    the sum of the count columns; with fractional counting (-M --fraction -O --fraction) this is featureCounts'
+    Assigned"""
+    total, seen = 0.0, False
+    for line in opener(path):
+        if line.startswith("#") or line.startswith("Geneid\t"):
+            continue
+        f = line.rstrip("\n").split("\t")
+        for x in f[6:]:
+            try:
+                total += float(x)
+                seen = True
+            except ValueError:
+                pass
+    return total if seen else None
+
+
+def table_totals(ann, pattern, split):
+    """{feature or db: assigned reads}: from the .summary files, else from the count tables"""
+    out = {}
+    for p in sorted(glob.glob(os.path.join(ann, pattern + ".summary")) + glob.glob(os.path.join(ann, pattern + ".summary.gz"))):
+        v = assigned(p)
+        if v is not None:
+            out[split(re.sub(r"\.summary(\.gz)?$", "", os.path.basename(p)))] = v
+    for p in sorted(glob.glob(os.path.join(ann, pattern)) + glob.glob(os.path.join(ann, pattern + ".gz"))):
+        k = split(re.sub(r"\.gz$", "", os.path.basename(p)))
+        if k not in out:
+            v = counted(p)
+            if v is not None:
+                out[k] = v
+    return out
+
+
 def assigned(path):
     for line in opener(path):
         f = line.rstrip("\n").split("\t")
@@ -59,7 +95,7 @@ def assigned(path):
 
 
 def num(x):
-    return ("%d" % x) if float(x) == int(x) else ("%.6g" % x)
+    return ("%d" % x) if float(x) == int(x) else ("%.2f" % x)
 
 
 def rows_for(base, omic, rdir="remapping"):
@@ -70,16 +106,12 @@ def rows_for(base, omic, rdir="remapping"):
         rows += [(omic, "reads", num(reads)), (omic, "mapped reads", num(mapped)),
                  (omic, "mapped fraction", "%.6f" % (mapped / reads if reads else 0))]
     ann = os.path.join(base, rdir, "annotation")
-    for p in sorted(glob.glob(os.path.join(ann, "%s.ID.*_counts.tsv.summary*" % omic))):
-        feat = re.sub(r"_counts\.tsv\.summary(\.gz)?$", "", os.path.basename(p)).split(".ID.", 1)[1]
-        v = assigned(p)
-        if v is not None:
-            rows.append((omic, "mapping to %s" % feat, num(v)))
-    for p in sorted(glob.glob(os.path.join(ann, "%s.mantis.*.counts.tsv.summary*" % omic))):
-        db = re.sub(r"\.counts\.tsv\.summary(\.gz)?$", "", os.path.basename(p)).split(".mantis.", 1)[1]
-        v = assigned(p)
-        if v is not None:
-            rows.append((omic, "mapping to %s" % db, num(v)))
+    feats = table_totals(ann, "%s.ID.*_counts.tsv" % omic,
+                         lambda b: re.sub(r"_counts\.tsv$", "", b).split(".ID.", 1)[1])
+    rows += [(omic, "mapping to %s" % k, num(feats[k])) for k in sorted(feats)]
+    dbs = table_totals(ann, "%s.mantis.*.counts.tsv" % omic,
+                       lambda b: re.sub(r"\.counts\.tsv$", "", b).split(".mantis.", 1)[1])
+    rows += [(omic, "mapping to %s" % k, num(dbs[k])) for k in sorted(dbs)]
     ba = find(base, "%s/Stats/%s/%s.bin_abundance.tsv" % (rdir, omic, omic))
     if ba:
         n_bins = reads_bins = total = 0

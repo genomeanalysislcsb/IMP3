@@ -13,6 +13,10 @@ IMP3 is the successor of IMP (Narayanasamy et al., *Genome Biol* 2016;17:260). C
   and number formatting as before; `Stats/all_stats.Rdata` (an R workspace) is no longer written. Two differences:
   the total assembly length is written also above 2^31 bases (R wrote NA, integer overflow), and Mantis databases are
   found by their exact file names `<omic>.mantis.<db>.counts.tsv.summary`.
+- **Remap summary without featureCounts .summary files**: the remap counting rules run in a shadow folder that keeps
+  only the count tables, so `remap_stats.py` takes the reads per feature and per Mantis database from the tables
+  (sum of the fractional counts = featureCounts' Assigned) when no `.summary` exists; non-integer values with two
+  decimals.
 - **Several remap targets** (`remap: targets: <name>: {assembly_dir: ...}`): the reads are also mapped to further
   runs of the same sample, each with the same outputs as `remapping/` in `remapping_<name>/` (marker
   `status/remapping_<name>.done`), counted on that run's annotation and MAGs as they are (no second annotation).

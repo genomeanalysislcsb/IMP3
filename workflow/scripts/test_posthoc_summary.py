@@ -33,6 +33,9 @@ def main():
           "Status\tremapping/Assembly/mg.reads.sorted.bam\nAssigned\t400\nUnassigned_NoFeatures\t50\n", gz=True)
         w(os.path.join(d, "remapping", "annotation", "mg.mantis.kegg_ko.counts.tsv.summary.gz"),
           "Status\tx\nAssigned\t300\nUnassigned_NoFeatures\t60\n", gz=True)
+        w(os.path.join(d, "remapping", "annotation", "mg.mantis.cog.counts.tsv.gz"),        # no .summary (shadow rule)
+          "# Program:featureCounts v2.0.6\nGeneid\tChr\tStart\tEnd\tStrand\tLength\tbam\nCOG1\tc1\t1\t9\t+\t9\t10.5\n"
+          "COG2\tc2\t1\t9\t+\t9\t4\n", gz=True)
         w(os.path.join(d, "remapping", "Stats", "mg", "mg.bin_abundance.tsv.gz"),
           "bin\tcontigs\tlength\treads\tshare_mapped\tmean_depth\nbin.1\t2\t3000\t500\t0.5\t3\nunbinned\t5\t1000\t300\t0.3\t1\n"
           "bin.2\t1\t500\t200\t0.2\t2\nbin.3\t1\t400\t0\t0\t0\n", gz=True)
@@ -51,6 +54,7 @@ def main():
         assert got[("mg", "reads")] == "980" and got[("mg", "mapped reads")] == "880", got
         assert got[("mg", "mapped fraction")] == "%.6f" % (880 / 980)
         assert got[("mg", "mapping to CDS")] == "400" and got[("mg", "mapping to kegg_ko")] == "300"
+        assert got[("mg", "mapping to cog")] == "14.50", got                         # from the count table
         assert got[("mg", "MAGs with reads")] == "2" and got[("mg", "reads in MAGs")] == "700"
         assert got[("mg", "share in MAGs")] == "0.700000"
         pb = [l.rstrip("\n").split("\t") for l in gzip.open(old, "rt")]
