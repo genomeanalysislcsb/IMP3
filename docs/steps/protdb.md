@@ -13,8 +13,9 @@ imp3 protdb -p <project> --dry-run                     # the command
 imp3 protdb -p <project>                               # sample and cohort databases (default --scope sample,cohort)
 imp3 protdb -p <project> --scope group --groups groups.tsv      # one database per group of samples
 imp3 protdb -p <project> --host human --crap yes       # + host proteome and cRAP in every database
-imp3 protdb -p <project> --families 0.95,0.5           # + protein families of the cohort
+imp3 protdb -p <project> --families 0.9               # + protein families of all proteins (settings below)
 imp3 protdb -p <project> --step db --scope sample      # only rebuild databases from the collected samples
+imp3 protdb -p <project> --step families --families 0.9,0.5 --families-cov-mode 1   # only cluster again
 ```
 
 Only samples with `status/all.done` and `status/smorf.done` are taken (`--samples S01,S02` for a subset). With
@@ -23,6 +24,10 @@ Only samples with `status/all.done` and `status/smorf.done` are taken (`--sample
 again); samples added later are collected and merged without changing the IDs of existing proteins.
 
 `groups.tsv`: two columns, sample and database name (e.g. the study group); a sample can be in several databases.
+
+The scope only decides which FASTA files are written: merging, the protein IDs, the unified annotation and the
+protein families always cover all samples of the project. `--scope cohort` alone gives the one database over all
+samples.
 
 ## How the proteins are combined
 
@@ -48,6 +53,23 @@ MMseqs2: `protdb_mmseqs` in `imp3.yaml` (else `contigtax_mmseqs`, else `mmseqs` 
 contained fragments than 18 (Expobiome, 3 samples: cohort 36,403 vs 33,885 folded, all but one of release 18's
 included); the version is recorded in the log and in `protdb.databases.tsv`.
 
+## Protein families
+
+Optional MMseqs2 clusters of all distinct proteins of the project (`proteins.nr.faa.gz`), one table per identity.
+Settings in `imp3.yaml` (or the options of the same name for one run); the log records the settings used, the
+MMseqs2 version and the number of families:
+
+| `imp3.yaml` | option | MMseqs2 | default |
+|---|---|---|---|
+| `protdb_families` | `--families` | `--min-seq-id`, one or more identities, e.g. `0.9` or `0.95,0.5` | none (no families) |
+| `protdb_families_cov` | `--families-cov` | `-c` | 0.8 |
+| `protdb_families_cov_mode` | `--families-cov-mode` | `--cov-mode`: 0 both sequences covered (fragments and smORFs stay in families of their own), 1 the member covered (fragments join the family of their full-length protein) | 0 |
+| `protdb_families_mode` | `--families-mode` | `easy-linclust` / `easy-cluster`; auto = linclust from identity 0.9 on | auto |
+| `protdb_families_args` | `--families-args` | further options, e.g. `--linclust-version 1` (MMseqs2 ≥ 19: clustering of release 18) | – |
+
+Expobiome, 3 samples, 1,395,450 proteins, MMseqs2 19: cov-mode 0 gave 1,218,446 families at 0.95 and 743,544 at 0.5;
+cov-mode 1 gave 1,040,712 at 0.9 and 570,158 at 0.5 (2–4 min each on 8 cores).
+
 ## Outputs (`<project>/protdb`)
 
 | file | content |
@@ -59,7 +81,7 @@ included); the version is recorded in the log and in `protdb.databases.tsv`.
 | `proteins.annotation.tsv.gz` | per protein: length, samples, copies, sources (cds, smorf_imp3, smorf_new), complete, smORF evidence and GMSC, product, gene, lineage, Mantis terms (kegg_ko, pfam, cog, enzyme_ec, go, tigrfam, cazy, tcdb, arcog, eggnog, kegg_module, kegg_pathway, kegg_reaction), alternatives |
 | `proteins.members.tsv.gz` | every copy: id, sample, protein (Bakta locus tag), source, contig, start, end, strand, length, complete |
 | `protdb.samples.tsv`, `protdb.databases.tsv` | per sample and per database: counts, folded, host added, seconds, folding method and MMseqs2 version |
-| `protein_families_<identity>.tsv.gz` | with `--families`: MMseqs2 clusters of the cohort proteins (representative, member; 80 % coverage) |
+| `protein_families_<identity>.tsv.gz` | with `--families`: MMseqs2 clusters of all distinct proteins (family = representative, protein); settings above |
 | `parts/<sample>/` | collected sample (reused by later runs) |
 
 A search result maps back to samples, contigs and genes through `proteins.members.tsv.gz`, and to the annotation

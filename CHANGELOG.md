@@ -17,6 +17,7 @@ IMP3 is the successor of IMP (Narayanasamy et al., *Genome Biol* 2016;17:260). C
   left out, so the column holds one Pfam release only: per sample counted in the log and listed in
   `parts/<sample>/pfam_not_in_release.tsv.gz`); the `samples` column of `protdb.databases.tsv` is the number of samples of the database (it
   was 1 for the cohort). Samples collected before need `--force` (or `--step collect --force`) for the Pfam change.
+- **`imp3 protdb` docs: protein families** (settings table, scopes vs. all samples), after the test on Expobiome.
 - **`imp3 protdb`: protein family settings** (`--families-cov` 0.8, `--families-cov-mode` 0, `--families-mode`
   auto, `--families-args`; project keys `protdb_families`, `protdb_families_cov`, `protdb_families_cov_mode`,
   `protdb_families_mode`, `protdb_families_args`) and `--step families` to cluster again without rebuilding the
