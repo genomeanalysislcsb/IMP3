@@ -13,6 +13,14 @@ IMP3 is the successor of IMP (Narayanasamy et al., *Genome Biol* 2016;17:260). C
   and number formatting as before; `Stats/all_stats.Rdata` (an R workspace) is no longer written. Two differences:
   the total assembly length is written also above 2^31 bases (R wrote NA, integer overflow), and Mantis databases are
   found by their exact file names `<omic>.mantis.<db>.counts.tsv.summary`.
+- **`imp3 run --target`: single targets on finished samples**, e.g. a new remap target
+  (`--target status/remapping_mgext.done`) or contig taxonomy (`--target status/contig_taxonomy.done`). Takes the
+  samples that lack the target (finished ones included; `--force`: all), lets only the target's rules run
+  (`--allowed-rules`; `--rules` for other targets, `all` for no limit), so preprocessing, whose intermediate files a
+  finished run no longer has, is not redone; `--rerun-triggers mtime`; the run's `sample.config.yaml` is kept; new
+  text files are gzipped afterwards as at the end of a run. The Snakefile runs on a finished sample only with
+  `--config finished_sample_targets=True`, which `--target` sets. Also: options after `--` now come before the
+  project's `snakemake_args`, so a target can no longer be read as a value of an option such as `--set-threads`.
 - **Contig taxonomy in the run** (rule `contig_taxonomy_mmseqs2`, taxonomy step with an assembly): MMseqs2 + GTDB on
   the contigs as part of every new run, with the script and outputs of `imp3 contigtax`
   (`Analysis/taxonomy/mmseqs2/<ass>.mmseqs2.*`, `status/contig_taxonomy.done`, IMP_mmseqs2 environment). Settings

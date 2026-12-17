@@ -21,8 +21,9 @@ if config.get('container'):
 workdir:
     OUTPUTDIR
 
-# If we have `status/all.done` exit without error and with success message
-if os.path.exists('status/all.done'):
+# If we have `status/all.done` exit without error and with success message; 'imp3 run --target' runs single targets
+# (e.g. a new remap target) on finished samples with --config finished_sample_targets=True
+if os.path.exists('status/all.done') and not config.get('finished_sample_targets', False):
     import sys
     sys.exit('IMP3 already finished successfully.')
 
@@ -36,7 +37,8 @@ if all(os.path.exists(file) for file in required_files) and not os.path.exists('
 
 yaml.add_representer(OrderedDict, lambda dumper, data: dumper.represent_mapping('tag:yaml.org,2002:map', data.items()))
 yaml.add_representer(tuple, lambda dumper, data: dumper.represent_sequence('tag:yaml.org,2002:seq', data))
-yaml.dump(config, open_output('sample.config.yaml'), allow_unicode=True, default_flow_style=False)
+if not config.get('finished_sample_targets', False):      # a finished sample keeps the config of its run
+    yaml.dump(config, open_output('sample.config.yaml'), allow_unicode=True, default_flow_style=False)
 
 # Ensure some directories exist
 Path("status").mkdir(exist_ok=True)

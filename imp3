@@ -17,6 +17,7 @@ import argparse
 import concurrent.futures as cf
 import datetime
 import glob
+import gzip
 import hashlib
 import os
 import re
@@ -27,6 +28,7 @@ import subprocess
 import tempfile
 import threading
 import sys
+import time
 
 
 
@@ -380,7 +382,31 @@ def binds(s, cfg, reads):
 
 
 # ----------------------------------------------------------------------------------------------------------- run
-def snakemake_cmd(s, cfg_file, cfg, reads, extra, dry):
+# rules that a target of 'imp3 run --target' on a finished sample may run (--allowed-rules): everything else, above
+# all preprocessing, whose intermediate files a finished run no longer has, is left alone
+TARGET_RULES = [
+    (r"^status/remap(ping(_[A-Za-z0-9]+)?)?\.done$",
+     ["remap_index", "remap_mapping", "remap_coverage", "remap_strandedness", "remap_split_terms", "remap_fc_gene",
+      "remap_fc_gene_per_contig", "remap_fc_mantis", "remap_fc_mantis_per_contig", "remap_bin_abundance",
+      "remap_bin_functions", "remap_stats", "remap_target_done", "REMAP"]),
+    (r"^status/contig_taxonomy\.done$", ["contig_taxonomy_mmseqs2"]),
+]
+
+
+def target_rules(targets, rules=""):
+    """--allowed-rules for 'imp3 run --target': --rules (comma-separated; 'all' = no limit), else from the targets"""
+    if rules:
+        return [] if rules == "all" else [x for x in re.split(r"[,\s]+", rules) if x]
+    out = []
+    for t in targets:
+        hit = [r for pat, r in TARGET_RULES if re.match(pat, t)]
+        if not hit:
+            return None                 # unknown target: --rules is needed
+        out += [x for x in hit[0] if x not in out]
+    return out
+
+
+def snakemake_cmd(s, cfg_file, cfg, reads, extra, dry, targets=None, rules=None):
     cmd = ["snakemake", "--snakefile", os.path.join(s["imp3_dir"], "Snakefile"), "--configfile", cfg_file,
            "--profile", s["profile"]]
     if s.get("conda_prefix") and not s.get("container"):
@@ -395,11 +421,21 @@ def snakemake_cmd(s, cfg_file, cfg, reads, extra, dry):
         cmd += ["--cores", str(cores)]
         if gpu:
             cmd += ["--resources", "gpu=%d" % gpu]
+    # the options of this run before the project's snakemake_args: an option with several values at the end of
+    # snakemake_args (e.g. --set-threads) would otherwise take a target given after '--' as one of its values
+    cmd += list(extra or [])
     if s.get("snakemake_args"):
         cmd += shlex.split(s["snakemake_args"])
-    cmd += list(extra or [])
+    if targets:
+        cmd += ["--config", "finished_sample_targets=True"]
+        if rules:
+            cmd += ["--allowed-rules"] + list(rules)
+        if "--rerun-triggers" not in (extra or []):
+            cmd += ["--rerun-triggers", "mtime"]
     if dry:
         cmd += ["--dry-run", "--quiet"]
+    if targets:
+        cmd += ["--"] + list(targets)
     return cmd
 
 
@@ -463,7 +499,35 @@ def check_binds(s, bind_list, probes=()):
         return missing
 
 
-def run_sample(s, sample, reads, extra, dry):
+def gzip_new_files(folder, since):
+    """after 'imp3 run --target' on a finished sample: its new text files gzipped as compress_text_files does at the
+    end of a run (non-empty text files; BAMs and other binary files are left)"""
+    n = 0
+    for root, dirs, files in os.walk(folder):
+        dirs[:] = [d for d in dirs if d != ".snakemake"]
+        for f in files:
+            p = os.path.join(root, f)
+            if f.endswith(".gz") or os.path.islink(p):
+                continue
+            try:
+                st = os.stat(p)
+                if st.st_mtime < since or st.st_size == 0:
+                    continue
+                with open(p, "rb") as fh:
+                    head = fh.read(8192)
+                if b"\0" in head:
+                    continue
+                head.decode("utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            with open(p, "rb") as fi, gzip.open(p + ".gz", "wb") as fo:
+                shutil.copyfileobj(fi, fo)
+            os.remove(p)
+            n += 1
+    return n
+
+
+def run_sample(s, sample, reads, extra, dry, targets=None, rules=None):
     cfg_file, cfg = sample_config(s, sample, reads)
     fix_submodule_paths(s)
     if s.get("container"):
@@ -487,7 +551,8 @@ def run_sample(s, sample, reads, extra, dry):
                 "existing image, see docs/portable.md) and list them under container_mounts in imp3.yaml"
                 % (sample, ", ".join(missing)))
             return sample, 1
-    cmd = snakemake_cmd(s, cfg_file, cfg, reads, extra, dry)
+    cmd = snakemake_cmd(s, cfg_file, cfg, reads, extra, dry, targets, rules)
+    t_start = time.time() - 1
     if dry:
         print("# %s\n%s" % (sample, shell_line(s, cmd)))
         r = subprocess.run(["bash", "-c", shell_line(s, cmd)], cwd=s["project"])
@@ -518,10 +583,13 @@ def run_sample(s, sample, reads, extra, dry):
         except OSError:
             pass
     say("%s finished with exit code %d (log %s)" % (sample, r.returncode, os.path.relpath(log, s["project"])))
+    out = os.path.join(s["project"], "imp", sample)
+    if targets and r.returncode == 0 and os.path.exists(os.path.join(out, DONE)):
+        say("%s: %d new text files gzipped (as at the end of a run)" % (sample, gzip_new_files(out, t_start)))
     return sample, r.returncode
 
 
-def submit_master(s, sample, extra, after=""):
+def submit_master(s, sample, extra, after="", targets=None, rules_opt=""):
     """one Slurm job per sample that runs its Snakemake master (instead of a tmux session on the login node);
     after = job id this master waits for (--dependency=afterany). Returns (return code, job id)"""
     logdir = os.path.join(s["project"], "slurm_logs")
@@ -529,6 +597,10 @@ def submit_master(s, sample, extra, after=""):
     me = [sys.executable, follow_links(__file__), "run", "-p", s["project"], "--samples", sample, "--foreground"]
     if int(s.get("max_threads") or 0):
         me += ["--max-threads", str(int(s["max_threads"]))]
+    for t in targets or []:
+        me += ["--target", t]
+    if rules_opt:
+        me += ["--rules", rules_opt]
     me += (["--"] + list(extra) if extra else [])
     wrap = shell_line(dict(s, pre_commands=[]), me)
     cmd = ["sbatch", "--parsable", "--job-name", "imp3_%s" % sample,
@@ -573,7 +645,7 @@ def queued_masters(project):
     return out
 
 
-def submit_masters(s, samples, extra, n, append=True):
+def submit_masters(s, samples, extra, n, append=True, targets=None, rules_opt=""):
     """at most n masters at a time: the samples are dealt round-robin into n chains, and every master after the
     first of its chain waits for the previous one (afterany: a failed sample does not hold up its chain). So the
     masters never fill the account's job limit and leave no room for the rules they submit.
@@ -596,7 +668,7 @@ def submit_masters(s, samples, extra, n, append=True):
         if not samples:
             return 0
     for i, k in enumerate(samples):
-        rc, jid = submit_master(s, k, extra, lanes[i % n])
+        rc, jid = submit_master(s, k, extra, lanes[i % n], targets, rules_opt)
         codes.append(rc)
         if jid:
             lanes[i % n] = jid
@@ -615,8 +687,19 @@ def cmd_run(a):
         if miss:
             sys.exit("imp3: samples not found: %s" % ", ".join(miss))
         samples = {k: samples[k] for k in want}
-    todo = {k: v for k, v in samples.items()
-            if a.force or not os.path.exists(os.path.join(s["project"], "imp", k, DONE))}
+    targets = [t for t in (a.target or []) if t]
+    rules = None
+    if targets:
+        rules = target_rules(targets, a.rules)
+        if rules is None:
+            sys.exit("imp3: no rule list known for %s: give --rules (rule names, comma-separated, or 'all' for no "
+                     "limit)" % ", ".join(targets))
+        # samples where a target is missing (finished ones included); --force: all
+        todo = {k: v for k, v in samples.items()
+                if a.force or not all(os.path.exists(os.path.join(s["project"], "imp", k, t)) for t in targets)}
+    else:
+        todo = {k: v for k, v in samples.items()
+                if a.force or not os.path.exists(os.path.join(s["project"], "imp", k, DONE))}
     empty = [k for k, v in todo.items() if not (v["mg"] or v["mt"])]
     for k in empty:
         say("%s: no read files found - skipped" % k)
@@ -632,13 +715,13 @@ def cmd_run(a):
         if not shutil.which("sbatch"):
             sys.exit("imp3: --submit needs sbatch (Slurm)")
         return submit_masters(s, list(todo), extra, max(1, int(a.jobs or s["parallel_samples"])),
-                              append=not a.new_chains)
+                              append=not a.new_chains, targets=targets, rules_opt=a.rules)
     n = 1 if a.foreground or a.dry_run else max(1, min(int(a.jobs or s["parallel_samples"]), len(todo)))
     if s["executor"] == "local" and not a.jobs:
         n = 1                      # one machine: one sample after the other, each with all cores
     codes = []
     with cf.ThreadPoolExecutor(max_workers=n) as ex:
-        for _, rc in ex.map(lambda kv: run_sample(s, kv[0], kv[1], extra, a.dry_run), todo.items()):
+        for _, rc in ex.map(lambda kv: run_sample(s, kv[0], kv[1], extra, a.dry_run, targets, rules), todo.items()):
             codes.append(rc)
     return max(codes)
 
@@ -1294,7 +1377,13 @@ def main(argv=None):
                    "the samples to the chains of this project's masters already in the queue")
     p.add_argument("--foreground", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("-n", "--dry-run", action="store_true", help="show what would run")
-    p.add_argument("--force", action="store_true", help="also samples with status/all.done")
+    p.add_argument("--force", action="store_true", help="also samples with status/all.done (with --target: also "
+                   "samples that have the target)")
+    p.add_argument("--target", action="append", default=[], help="only this target, also on finished samples, e.g. "
+                   "status/remapping_mgext.done or status/contig_taxonomy.done (repeatable); only the rules of the "
+                   "target run (--rules), new text files are gzipped as at the end of a run")
+    p.add_argument("--rules", default="", help="with --target: rules allowed to run (comma-separated, 'all' = no "
+                   "limit)  [known targets: remap and contig taxonomy rules]")
     p.add_argument("--max-threads", type=int, default=None, help="most threads per rule for this run [max_threads]")
     p.add_argument("extra", nargs=argparse.REMAINDER, help="after --: extra Snakemake options, e.g. -- --until assembly")
     p = sub.add_parser("contigtax", help="contig taxonomy with MMseqs2 of the finished samples (one job per sample)")
