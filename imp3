@@ -407,8 +407,11 @@ def target_rules(targets, rules=""):
 
 
 def snakemake_cmd(s, cfg_file, cfg, reads, extra, dry, targets=None, rules=None):
-    cmd = ["snakemake", "--snakefile", os.path.join(s["imp3_dir"], "Snakefile"), "--configfile", cfg_file,
-           "--profile", s["profile"]]
+    # targets right after --snakefile: options with several values (--configfile, --config, --allowed-rules,
+    # --set-threads ...) would take them as values, and a '--' before them breaks the profile (Snakemake appends the
+    # profile's options at the end of the command line, where they would become targets)
+    cmd = ["snakemake", "--snakefile", os.path.join(s["imp3_dir"], "Snakefile")] + list(targets or []) + \
+          ["--configfile", cfg_file, "--profile", s["profile"]]
     if s.get("conda_prefix") and not s.get("container"):
         cmd += ["--conda-prefix", s["conda_prefix"]]
     if s.get("container"):
@@ -434,8 +437,6 @@ def snakemake_cmd(s, cfg_file, cfg, reads, extra, dry, targets=None, rules=None)
             cmd += ["--rerun-triggers", "mtime"]
     if dry:
         cmd += ["--dry-run", "--quiet"]
-    if targets:
-        cmd += ["--"] + list(targets)
     return cmd
 
 

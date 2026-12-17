@@ -5,3 +5,4 @@ channels:
   - nodefaults
 dependencies:
   - mmseqs2=17.b804f
+  - python=3.11            # contig taxonomy script (workflow/scripts/taxonomy/mmseqs2_contigs.py)
