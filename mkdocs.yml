@@ -42,6 +42,7 @@ nav:
       - Summary: steps/summary.md
       - Remapping: steps/remap.md
       - smORFs (after IMP3): steps/smorf.md
+      - Protein databases (after IMP3): steps/protdb.md
   - Output files: outputs.md
   - Downstream tools: downstream.md
   - FAQ and troubleshooting: faq.md

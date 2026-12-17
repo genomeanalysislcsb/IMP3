@@ -42,4 +42,6 @@ Coverage per gene and per contig (mosdepth, hts-nim-tools, BEDTools) goes to `St
 ## Protein database for metaproteomics
 
 From the called proteins IMP3 builds a sample-specific search database for metaproteomics (length filters, cRAP
-contaminants, optionally the proteomes of taxa detected by Kraken2): settings under `proteomics`.
+contaminants, optionally the proteomes of taxa detected by Kraken2): settings under `proteomics`. For non-redundant
+databases over many samples (per group or cohort, with smORFs and a unified annotation) see
+[Protein databases](protdb.md).

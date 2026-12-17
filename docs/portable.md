@@ -84,6 +84,8 @@ Resubmitting while chains are still queued would start the waiting samples twice
 | `snakemake_args` | – | extra Snakemake options for every run |
 | `smorf_container`, `smorf_conda_prefix`, `smorf_env` | – | `imp3 smorf`: image with the `IMP_smorf` environment; else the environment itself (`smorf_env`) or its Snakemake-named folder in `smorf_conda_prefix`, `conda_prefix` or `<project>/conda_envs_smorf` |
 | `smorf_threads`, `smorf_mem_gb`, `smorf_time`, `smorf_sbatch` | 16, max(32, 2 × threads), 06:00:00, – | `imp3 smorf`: resources of the job per sample |
+| `protdb_prefix`, `protdb_threads`, `protdb_mem_gb`, `protdb_time`, `protdb_sbatch` | PROT, 16, 64, 24:00:00, – | `imp3 protdb`: protein ID prefix and resources of the job |
+| `protdb_mmseqs`, `protdb_crap` | `contigtax_mmseqs` or `mmseqs`, `<db_path>/proteomics/20240515_CCP_cRAP.fasta` | `imp3 protdb`: MMseqs2 for folding and families; cRAP for `--crap yes` |
 
 ## On a Slurm cluster
 

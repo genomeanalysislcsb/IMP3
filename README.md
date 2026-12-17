@@ -49,6 +49,7 @@ not part of this repository.
 - [IMP explorer](https://github.com/genomeanalysislcsb/imp-explorer): study-level interactive exploration of IMP3 results
 - [sRNA-IMP](https://github.com/genomeanalysislcsb/sRNA-IMP): small-RNA analysis on the IMP3 assembly
 - smORFs (`imp3 smorf`, in this repository): small ORFs (≤ 100 aa) of finished runs, written into the sample folders ([docs](https://genomeanalysislcsb.github.io/IMP3/steps/smorf/))
+- Protein search databases (`imp3 protdb`, in this repository): non-redundant metaproteomics databases per sample, group or cohort, with smORFs and one unified annotation per protein ([docs](https://genomeanalysislcsb.github.io/IMP3/steps/protdb/))
 
 Known open points (removed or postponed features): [TODO.md](TODO.md).
 

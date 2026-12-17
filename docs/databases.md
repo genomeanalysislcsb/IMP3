@@ -16,6 +16,9 @@ workflow (`install/Snakefile`) downloads and prepares them; some are downloaded 
 | smORFs (`imp3 smorf`) | AntiFam 8.0 | `imp3 smorf` on first run | `databases.antifam_hmm` |
 | smORFs (`imp3 smorf`, optional) | GMSC 90 % families + annotation, GMSC-mapper and its index | install workflow (`gmsc`) | `gmsc*`, `databases.gmsc_db` |
 | smORFs (`imp3 smorf`, optional) | Pfam-A (the Mantis copy is used when present) | Mantis / by hand | `databases.pfam_hmm` |
+| protein databases (`imp3 protdb`) | Pfam-A.hmm and metadata.tsv of Mantis (Pfam names -> accessions) | install workflow (`mantis_setup`) | – (`<db_path>/mantis/pfam/`) |
+| protein databases (`imp3 protdb`, `--crap yes`) | cRAP contaminants (`proteomics/20240515_CCP_cRAP.fasta`) | by hand, into `db_path` | `protdb_crap` |
+| protein databases (`imp3 protdb`, `--host human`; `proteomics.extra_proteomes`) | human proteome GRCh38.p14 + T2T (`extra_proteomes/homo_sapiens_grch38p14_t2t_gb46_cauc_proteins.faa`) | by hand, into `db_path` | – |
 
 ## Space and memory (approximate)
 
