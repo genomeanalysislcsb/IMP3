@@ -13,6 +13,9 @@ IMP3 is the successor of IMP (Narayanasamy et al., *Genome Biol* 2016;17:260). C
   and number formatting as before; `Stats/all_stats.Rdata` (an R workspace) is no longer written. Two differences:
   the total assembly length is written also above 2^31 bases (R wrote NA, integer overflow), and Mantis databases are
   found by their exact file names `<omic>.mantis.<db>.counts.tsv.summary`.
+- **`imp3 run --target` keeps the run's Snakemake archive**: a target run on a finished sample writes its Snakemake
+  metadata to `.snakemake.target_<date_time>.tar.gz` instead of replacing the run's `.snakemake.tar.gz` (seen on
+  the BHC03 test).
 - **Docs: `imp3 run --target`** (docs/portable.md) and remap targets on finished runs (docs/steps/remap.md), after the
   test on Expobiome MT-Ext.
 - **Fixes for `imp3 run --target` and contig taxonomy** (tests on Expobiome): the targets go right after

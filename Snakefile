@@ -21,6 +21,11 @@ if config.get('container'):
 workdir:
     OUTPUTDIR
 
+# Snakemake's metadata at the end of a run; a target run on a finished sample ('imp3 run --target') keeps the run's
+# own archive and writes its metadata next to it
+SNAKEMAKE_TAR = ".snakemake.tar.gz" if not (os.path.exists('status/all.done') and config.get('finished_sample_targets', False)) \
+    else ".snakemake.target_%s.tar.gz" % time.strftime("%Y%m%d_%H%M%S")
+
 # If we have `status/all.done` exit without error and with success message; 'imp3 run --target' runs single targets
 # (e.g. a new remap target) on finished samples with --config finished_sample_targets=True
 if os.path.exists('status/all.done') and not config.get('finished_sample_targets', False):
@@ -184,7 +189,7 @@ if 'remap' in IMP_STEPS:
 if EMAIL == "":
     onsuccess:
         shell("""
-              tar -czf .snakemake.tar.gz .snakemake &>> status/logs/cleanup.log
+              tar -czf {SNAKEMAKE_TAR} .snakemake &>> status/logs/cleanup.log
               rm -rf {config[tmp_dir]} &>> status/logs/cleanup.log
               rm -rf .snakemake &>> status/logs/cleanup.log
               """)
@@ -192,7 +197,7 @@ else:
     onsuccess:
         shell("""
               echo "$(date) {config[sessionName]}" | mail -s "IMP3 finished" {EMAIL}
-              tar -czf .snakemake.tar.gz .snakemake &>> status/logs/cleanup.log
+              tar -czf {SNAKEMAKE_TAR} .snakemake &>> status/logs/cleanup.log
               rm -rf {config[tmp_dir]} &>> status/logs/cleanup.log
               rm -rf .snakemake &>> status/logs/cleanup.log
               """)
