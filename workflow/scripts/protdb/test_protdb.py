@@ -8,6 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import imp3_protdb as P  # noqa: E402
 import glob  # noqa: E402
+import collections  # noqa: E402
 
 CODON = {}
 for k, v in P.CODE11.items():
@@ -176,8 +177,11 @@ def main():
         assert srows[("sample", "S3")]["fold"] in ("python", "none") or srows[("sample", "S3")]["fold"].startswith("mmseqs")
         assert int(srows[("cohort", "cohort")]["samples"]) == len(glob.glob(os.path.join(out, "parts", "*", "collect.done")))
         # Pfam terms as accessions only (names via Pfam-A.hmm, versions dropped)
-        assert P.pfam_accessions("Mur_ligase_C,PF02875.26,PF08245,Unknown_dom", {"Mur_ligase_C": "PF02875"}) == \
-            "PF02875,PF08245,Unknown_dom"
+        dropped = collections.Counter()
+        assert P.pfam_accessions("Mur_ligase_C,PF02875.26,PF08245,Newer_dom", {"Mur_ligase_C": "PF02875"}, dropped) == \
+            "PF02875,PF08245"                            # one Pfam release: names it does not know are left out
+        assert dropped == {"Newer_dom": 1}
+        assert P.pfam_accessions("Mur_ligase_C,PF02875", {}) == "Mur_ligase_C,PF02875"   # no name table: as they are
         # rerun: collect skipped, same result
         rc = P.main(["all", "--project", root, "--out", out, "--prefix", "EXPO", "--threads", "2", "--scope", "cohort",
                      "--fold", "python"])

@@ -194,17 +194,24 @@ def read_lineages(path):
     return out
 
 
-def pfam_accessions(value, names):
-    """Pfam terms of a gene as accessions only: Mantis reports names and accessions (Mur_ligase_C,PF02875);
-    names are turned into accessions (Pfam-A.hmm / Mantis metadata), versions dropped, unresolved names kept"""
+def pfam_accessions(value, names, dropped=None):
+    """Pfam terms of a gene as accessions of the Pfam release in use only: Mantis reports names and accessions
+    (Mur_ligase_C,PF02875); names are turned into accessions (Pfam-A.hmm / Mantis metadata), versions dropped. With a
+    name table (names), names it does not know (other annotation sources with another Pfam release) are left out
+    and counted in dropped; without one, terms are kept as they are."""
     out = []
     for t in value.split(","):
         t = t.strip()
         if not t:
             continue
-        t = names.get(t, t)
-        if re.match(r"^PF\d{5}\.\d+$", t):
+        if re.match(r"^PF\d{5}(\.\d+)?$", t):
             t = t.split(".")[0]
+        elif names:
+            if t not in names:
+                if dropped is not None:
+                    dropped[t] += 1
+                continue
+            t = names[t]
         if t not in out:
             out.append(t)
     return ",".join(sorted(out))
@@ -221,6 +228,7 @@ def collect_one(job):
     if not gff or not asm:
         return name, "missing GFF (%s) or assembly (%s)" % (gff, asm)
     seqs = read_fasta(asm)
+    pfam_dropped = collections.Counter()
     support = read_support(smt)
     lineage = read_lineages(lca)
     tmp = pd_ + ".tmp"
@@ -262,7 +270,7 @@ def collect_one(job):
             pid = protein_id(prot, prefix)
             row = [pid, name, a.get("ID") or a.get("locus_tag", ""), source, c, str(s0), str(e0), st, str(len(prot)),
                    "1" if complete else "0", clean(a.get("product", "")), clean(a.get("gene", ""))] + \
-                  [pfam_accessions(clean(a.get(t, "")), pfam_names_) if t == "pfam" else clean(a.get(t, ""))
+                  [pfam_accessions(clean(a.get(t, "")), pfam_names_, pfam_dropped) if t == "pfam" else clean(a.get(t, ""))
                    for t in TERMS] + [clean(a.get(k, "")) for k in SMORF_ATTRS] + \
                   [clean(support.get(sid, "")) if sid else "", clean(lin)]
             mfh.write("\t".join(row) + "\n")
@@ -275,15 +283,22 @@ def collect_one(job):
     with gzip.open(os.path.join(tmp, "proteins.faa.gz"), "wt", compresslevel=3) as fh:
         for pid, prot in own.items():
             fh.write(">%s\n%s\n" % (pid, prot))
+    if pfam_dropped:
+        with gzip.open(os.path.join(tmp, "pfam_not_in_release.tsv.gz"), "wt") as fh:
+            fh.write("pfam_name\tgenes\n")
+            for t, c in pfam_dropped.most_common():
+                fh.write("%s\t%d\n" % (t, c))
     with open(os.path.join(tmp, "collect.done"), "w") as fh:
         fh.write("gff\t%s\nassembly\t%s\nsmorf_table\t%s\ncontig_lca\t%s\nproteins\t%d\ndistinct\t%d\nsmorf_new\t%d\n"
-                 "skipped_cds\t%d\nwith_lineage\t%d\nseconds\t%.0f\n"
-                 % (gff, asm, smt or "", lca or "", n, len(own), n_new, n_bad, n_lin, time.time() - t0))
+                 "skipped_cds\t%d\nwith_lineage\t%d\npfam_names_left_out\t%d\nseconds\t%.0f\n"
+                 % (gff, asm, smt or "", lca or "", n, len(own), n_new, n_bad, n_lin, sum(pfam_dropped.values()),
+                    time.time() - t0))
     shutil.rmtree(pd_, ignore_errors=True)
     os.replace(tmp, pd_)
     note = "" if "_smORF.gff" in gff else " (no smORF GFF: IMP3 CDS only)"
-    return name, "%d proteins, %d distinct, %d new smORFs, %d CDS skipped, lineage for %d, %.0f s%s" % (
-        n, len(own), n_new, n_bad, n_lin, time.time() - t0, note)
+    return name, "%d proteins, %d distinct, %d new smORFs, %d CDS skipped, lineage for %d, %d Pfam names not in the " \
+        "Pfam release left out (%d names), %.0f s%s" % (n, len(own), n_new, n_bad, n_lin, sum(pfam_dropped.values()),
+                                                     len(pfam_dropped), time.time() - t0, note)
 
 
 def find_samples(project, wanted, need_smorf):
