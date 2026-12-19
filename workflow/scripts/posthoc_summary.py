@@ -2,7 +2,7 @@
 """Summary files of a finished IMP3 sample that ran without the summary step (or without remap_stats), written as a
 finished run has them (same names, gzipped like compress_text_files does):
 
-  Stats/all_stats.tsv.gz, Stats/all_bin_stats.tsv.gz (with binning)                     gather_stats
+  Stats/all_stats.tsv.gz, Stats/all_bin_stats.tsv.gz (where the run has bins)            gather_stats
   remapping/Stats/remap_stats.tsv.gz                                                     remap_stats (remap runs)
   remapping/annotation/per_bin_counts/<omic>.mantis.<db>.per_bin.counts.tsv.gz           again from the per-contig
       counts (remap runs whose per-contig tables were recounted, e.g. as fragments, after the run)
@@ -47,6 +47,10 @@ def sample_config(d):
     return {}
 
 
+def gz_or_plain(path):
+    return next((p for p in (path, path + ".gz") if os.path.exists(p)), "")
+
+
 def omics_of(d):
     return [o for o in ("mg", "mt") if os.path.isdir(os.path.join(d, "Stats", o))]
 
@@ -70,7 +74,9 @@ def run_stats(d, a, steps):
         return "Stats/all_stats.tsv.gz exists (--force to redo)"
     types = omics_of(d)
     ass = assembly_of(d, types)
-    binning = "binning" in steps
+    # bins by the file, not only by the steps: a run that got its bins afterwards (binning on a finished run) has
+    # them without 'binning' in its config
+    binning = "binning" in steps or bool(gz_or_plain(os.path.join(d, "Stats", ass, "%s.bins.tsv" % ass)))
     tmp = tempfile.mkdtemp(prefix="posthoc_summary_", dir=a.tmp_dir or None)
     try:
         log = []

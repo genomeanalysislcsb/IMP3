@@ -13,6 +13,8 @@ IMP3 is the successor of IMP (Narayanasamy et al., *Genome Biol* 2016;17:260). C
   and number formatting as before; `Stats/all_stats.Rdata` (an R workspace) is no longer written. Two differences:
   the total assembly length is written also above 2^31 bases (R wrote NA, integer overflow), and Mantis databases are
   found by their exact file names `<omic>.mantis.<db>.counts.tsv.summary`.
+- **posthoc_summary.py: all_bin_stats by the bins table**, not only by `binning` in the steps, so a finished run
+  that was binned afterwards gets its bin summary too.
 - **Mantis terms per MAG of a run's own binning** (rule `bin_functions`, with analysis + binning in steps):
   `Analysis/annotation/per_bin_counts/<omic>.mantis.<db>.per_bin.counts.tsv`, summed from the per-contig count
   tables as the remap module does for another run's MAGs (`workflow/scripts/remap_bins.py functions`, which now sums
