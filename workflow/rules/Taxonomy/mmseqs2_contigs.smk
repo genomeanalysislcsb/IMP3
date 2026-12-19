@@ -3,7 +3,8 @@
 # Same script and outputs as 'imp3 contigtax' for finished runs (workflow/scripts/taxonomy/mmseqs2_contigs.py):
 #   Analysis/taxonomy/mmseqs2/<ASS>.mmseqs2.contig.{lca.tsv.gz,taxonomy.tsv.gz,report,krona.html,stats.tsv}
 #   Analysis/taxonomy/mmseqs2/<ASS>.mmseqs2.provenance.json, status/contig_taxonomy.done
-# Settings: contig_taxonomy: run (true in new configs; off when missing), db (relative to db_path or absolute), split_memory_limit, extra.
+# Settings: contig_taxonomy: run (true in new configs; off when missing), db (relative to db_path or absolute),
+# threads, split_memory_limit, extra.
 
 import shlex
 
@@ -38,7 +39,9 @@ rule contig_taxonomy_mmseqs2:
         runtime = MEDIUM_RUNTIME,
         mem_mb = MAIN_BIGMEMCORE_MB
     threads:
-        getThreads(MAIN_BIGCORENO, bigmem=True)
+        # 64 as 'imp3 contigtax': more threads shorten the run less than they add to the core hours, and a job with
+        # all cores of a node waits much longer in the queue
+        getThreads(int(CONTIGTAX.get("threads", 64) or 64), bigmem=True)
     conda:
         os.path.join(ENVDIR, "IMP_mmseqs2.yaml")
     log:

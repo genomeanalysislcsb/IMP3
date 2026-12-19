@@ -24,7 +24,7 @@ stays cached for the following Kraken2 jobs; a larger one (core_nt, ~280 GB, vs 
 from disk again and again. On ULHPC, also remove the iris bigmem entries of the Kraken2 rules from the project's
 `profile/cluster.yaml`.
 
-## Contig taxonomy with MMseqs2 (`imp3 contigtax`)
+## Contig taxonomy with MMseqs2
 
 Kraken2 classifies a contig from its exact k-mer matches. MMseqs2's taxonomy workflow
 ([Mirdita et al., *Bioinformatics* 2021](https://doi.org/10.1093/bioinformatics/btab184)) translates the contig's
@@ -32,14 +32,38 @@ ORFs, searches them against a protein database with taxonomy (GTDB by default), 
 and the contig the taxon most of its ORFs agree on. Protein searches tolerate the divergence of genomes that are not
 in the database, so more contigs and more base pairs get a taxon than with k-mers, at a much higher compute cost.
 
-For now it runs after IMP3, on finished samples (`status/all.done`), one job per sample:
+It is part of the taxonomy step of every run with an assembly (rule `contig_taxonomy_mmseqs2`), with the settings
+`contig_taxonomy` in the sample config:
+
+```yaml
+contig_taxonomy:
+  run: true                     # false: no contig taxonomy in the run
+  db: "mmseqs2/gtdb/SeqDB"      # relative to db_path (or absolute): SeqDB, SeqDB_taxonomy, SeqDB_mapping
+  threads: 64
+  split_memory_limit: ""        # MMseqs2 --split-memory-limit; empty: 80 % of the job's memory
+  extra: ""                     # further options for 'mmseqs taxonomy'
+```
+
+A config without the `contig_taxonomy` section leaves it out (so a running project gets no new jobs); the configs
+written by this version have `run: true`. Finished samples get it with
+`imp3 run -p <project> --target status/contig_taxonomy.done`
+([single targets on finished samples](../portable.md#single-targets-on-finished-samples---target)).
+
+Runs from before this version, and samples of other IMP3 versions, use the same script as a separate command, one
+job per sample:
 
 ```bash
 imp3 contigtax -p <project> [--samples S1,S2] [--threads 64] [--db <SeqDB>] [--dry-run] [--force]
 ```
 
-With `executor: slurm` the jobs are submitted in `parallel_samples` chains (like `imp3 run --submit`), logs
-`imp_run_logs/contigtax_<sample>_<job>.log`; `status/contig_taxonomy.done` marks a finished sample. The script,
+Both write the same files and the same marker, and both skip samples that already have `status/contig_taxonomy.done`.
+MMseqs2 is not bitwise reproducible: with another thread count or memory limit the row order changes and a few
+contigs get another LCA (BHC01, 64 against 128 threads: 158 of 372,341 contigs, 0.04 %; classified contigs 95.9 % in
+both).
+
+With `executor: slurm` the jobs of `imp3 contigtax` are submitted in `parallel_samples` chains (like
+`imp3 run --submit`), logs `imp_run_logs/contigtax_<sample>_<job>.log`; `status/contig_taxonomy.done` marks a
+finished sample. The script,
 `workflow/scripts/taxonomy/mmseqs2_contigs.py`, needs only Python 3 and `mmseqs`, and runs `mmseqs createdb`,
 `taxonomy --tax-lineage 1`, `createtsv` and `taxonomyreport` (the steps of `easy-taxonomy`) on the sample's assembly
 (`mgmt`, else `mg`, else `mt`).
@@ -54,7 +78,7 @@ With `executor: slurm` the jobs are submitted in `parallel_samples` chains (like
 | `{ass}.mmseqs2.provenance.json` | MMseqs2 version, database files and notes (`SOURCE`), command, assembly, run time |
 | `{ass}.mmseqs2.log` | MMseqs2 log |
 
-Settings in `imp3.yaml`:
+Settings of `imp3 contigtax` in `imp3.yaml` (the rule in the run uses `contig_taxonomy` in the sample config):
 
 | key | default | |
 |---|---|---|
@@ -73,8 +97,12 @@ memory per core on aion (109 GB) took 4 h 09 min (155 CPU-hours, 58 % of the res
 96.3 % of the contigs (98.6 % of the bp; Kraken2 on the same contigs: 30.9 % / 38.7 %). More threads shorten the run
 less than they add to the core-hours, and a 128-core job needs a whole node; 64 is the default.
 
-The `mmseqs` program comes from `workflow/envs/IMP_mmseqs2.yaml`: create it once under the IMP3 `conda_prefix`
-(the error message of `imp3 contigtax` prints the command), or set `contigtax_mmseqs`. The database: `mmseqs databases
+The `mmseqs` program comes from `workflow/envs/IMP_mmseqs2.yaml` (the rule in the run uses that environment; it
+also holds the Python for the script). Where Snakemake cannot create an environment (newer mamba versions refuse the
+empty folder Snakemake prepares: "Non-conda folder exists at prefix"), build it once by hand at the prefix the run
+names, with `micromamba create -y -p <prefix> -f workflow/envs/IMP_mmseqs2.yaml && touch <prefix>/env_setup_done`.
+For `imp3 contigtax` the same environment under the IMP3 `conda_prefix` (its error message prints the command), or
+`contigtax_mmseqs`. The database: `mmseqs databases
 GTDB <db>/mmseqs2/gtdb/SeqDB <tmp>`, or the installer (`mmseqs2: gtdb: database: GTDB` in `config.install.yaml`),
 which also writes `SOURCE` with the date and MMseqs2 version (the GTDB release is the one current at download; note
 it there, it is copied into every provenance file). Kraken2 (`kraken.krakendb`), GTDB-Tk and this database each have

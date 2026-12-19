@@ -214,6 +214,8 @@ properties:
         type: boolean
       db:
         type: string
+      threads:
+        type: number
       split_memory_limit:
         type: string
       extra:

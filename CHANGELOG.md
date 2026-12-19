@@ -13,6 +13,11 @@ IMP3 is the successor of IMP (Narayanasamy et al., *Genome Biol* 2016;17:260). C
   and number formatting as before; `Stats/all_stats.Rdata` (an R workspace) is no longer written. Two differences:
   the total assembly length is written also above 2^31 bases (R wrote NA, integer overflow), and Mantis databases are
   found by their exact file names `<omic>.mantis.<db>.counts.tsv.summary`.
+- **Contig taxonomy: threads** (`contig_taxonomy: threads`, default 64 as `imp3 contigtax`): the rule asked for all
+  cores of a node, which only waits longer in the queue. Docs: contig taxonomy as part of the run
+  (docs/steps/taxonomy.md) and building conda environments by hand (docs/installation.md), after the test on BHC01
+  (same MMseqs2 version and classification rates as `imp3 contigtax`; 158 of 372,341 contigs with another LCA, 0.04 %,
+  MMseqs2 is not bitwise reproducible across thread counts).
 - **`imp3 run --target` keeps the run's Snakemake archive**: a target run on a finished sample writes its Snakemake
   metadata to `.snakemake.target_<date_time>.tar.gz` instead of replacing the run's `.snakemake.tar.gz` (seen on
   the BHC03 test).

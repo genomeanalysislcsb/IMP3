@@ -290,6 +290,7 @@ kraken:
 contig_taxonomy:
   run: true
   db: "mmseqs2/gtdb/SeqDB"                # relative to db_path (or absolute): SeqDB, SeqDB_taxonomy, SeqDB_mapping
+  threads: 64                             # per sample (64 cores: ~4 h for a 460 Mb co-assembly against GTDB)
   split_memory_limit: ""                  # MMseqs2 --split-memory-limit; empty: 80 % of the job's memory
   extra: ""                               # further options for 'mmseqs taxonomy'
 

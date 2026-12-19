@@ -283,6 +283,7 @@ kraken:
 contig_taxonomy:                          # MMseqs2 + GTDB on the contigs (taxonomy step with an assembly)
   run: true
   db: "mmseqs2/gtdb/SeqDB"                # relative to db_path (or absolute)
+  threads: 64
   split_memory_limit: ""
   extra: ""
 

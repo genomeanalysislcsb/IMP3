@@ -80,6 +80,20 @@ snakemake --snakefile Snakefile --configfile config/config_test.yaml \
 The first run also builds the remaining conda environments. On a Slurm cluster use the profile instead of
 `--cores`: see [Running IMP3](running.md#on-a-slurm-cluster).
 
+## Conda environments Snakemake cannot create
+
+Snakemake 7 creates the environment folder before calling mamba, and newer mamba versions then refuse it
+("Non-conda folder exists at prefix", `CreateCondaEnvironmentException`). The environment is then built once by
+hand, at the prefix from the error message:
+
+```bash
+micromamba create -y -p <prefix from the message> -f workflow/envs/<env>.yaml
+touch <prefix>/env_setup_done        # Snakemake's marker for a finished environment
+```
+
+The prefix is the hash folder under `conda_prefix`; it changes when the environment file changes, so the step is
+repeated after such a change. The build needs internet (on a cluster usually the access node).
+
 ## 5. Your own samples
 
 Copy `config/config.imp.yaml`, set the [inputs](inputs.md) and the [configuration](configuration.md), and
