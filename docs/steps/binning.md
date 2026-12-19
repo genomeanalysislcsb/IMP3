@@ -26,6 +26,11 @@ The final bins are in `Binning/MetaWrap/` (`bins/`, `bins.contigs` = contig → 
 `Binning/per_bin_results.tar.gz`, and one table of all bins (completeness, contamination, N50, size, GC, GTDB
 classification, closest reference) in `Stats/all_bin_stats.tsv` and `Stats/mgmt/mgmt.bins.tsv`.
 
+With the analysis step and the Mantis annotation, the reads per MAG and Mantis term are summed from the per-contig
+count tables (rule `bin_functions`): `Analysis/annotation/per_bin_counts/<omic>.mantis.<db>.per_bin.counts.tsv`
+(bin, term, count; contigs in no bin as `unbinned`) — the same tables the [remap step](remap.md) writes for the MAGs
+of another run.
+
 !!! note "Planned: mobile genetic elements as bins of their own"
     Virus and plasmid contigs (geNomad, CheckV) will be taken out of the binners' input and reported as bins of their
     own (type `virus` / `plasmid`), proviruses flagged inside their MAG; eukaryotic contigs later the same way.

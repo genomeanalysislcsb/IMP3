@@ -52,7 +52,8 @@ def functions(a):
         if head is None:
             head = f                                    # Geneid Chr Start End Strand Length <bam>
             continue
-        agg[(c2b.get(f[1], "unbinned"), f[0])] += float(f[6])
+        # every count column (the remap tables have one BAM column, IMP3's own tables paired + single)
+        agg[(c2b.get(f[1], "unbinned"), f[0])] += sum(float(x) for x in f[6:] if x.strip() not in ("", "NA"))
     with open(a.out, "w") as o:
         o.write("bin\tterm\tcount\n")
         for (b, t), c in sorted(agg.items()):

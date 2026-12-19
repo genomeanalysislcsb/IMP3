@@ -32,6 +32,12 @@ if "MetaBAT" in BIN_STEPS:
 # if 'analysis' in IMP_STEPS:
 #     inputs_binning.append("Analysis/annotation/intermediary.tar.gz")
 
+## Mantis terms per MAG (needs the Analysis step's per-contig counts)
+if "analysis" in IMP_STEPS and config["annotation"] == "mantis":
+    include:
+        '../../../Binning/bin_functions.smk'
+    inputs_binning.append(bin_functions_tables)
+
 ## master command
 rule BINNING:
     input:

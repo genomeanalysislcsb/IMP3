@@ -13,6 +13,10 @@ IMP3 is the successor of IMP (Narayanasamy et al., *Genome Biol* 2016;17:260). C
   and number formatting as before; `Stats/all_stats.Rdata` (an R workspace) is no longer written. Two differences:
   the total assembly length is written also above 2^31 bases (R wrote NA, integer overflow), and Mantis databases are
   found by their exact file names `<omic>.mantis.<db>.counts.tsv.summary`.
+- **Mantis terms per MAG of a run's own binning** (rule `bin_functions`, with analysis + binning in steps):
+  `Analysis/annotation/per_bin_counts/<omic>.mantis.<db>.per_bin.counts.tsv`, summed from the per-contig count
+  tables as the remap module does for another run's MAGs (`workflow/scripts/remap_bins.py functions`, which now sums
+  every count column, so IMP3's combined tables with paired + single columns are added up correctly).
 - **Contig taxonomy: threads** (`contig_taxonomy: threads`, default 64 as `imp3 contigtax`): the rule asked for all
   cores of a node, which only waits longer in the queue. Docs: contig taxonomy as part of the run
   (docs/steps/taxonomy.md) and building conda environments by hand (docs/installation.md), after the test on BHC01
